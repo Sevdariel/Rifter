@@ -15,7 +15,7 @@ will be replaced by the real views in M4.
 2. Copy `apps/web/public/config.json` to `config.local.json` (gitignored) and
    set `apiToken` to the same value as `API_AUTH_TOKEN` in `apps/api/.env`.
    `sentryDsn` is optional — leave empty to keep error reporting off.
-3. `pnpm -C apps/web start` → http://localhost:4200/dev/matches.
+3. `pnpm -C apps/web start` → <http://localhost:4200/dev/matches>.
    Without `config.local.json` the harness boots but shows a "no API token"
    banner; API calls would 401.
 
