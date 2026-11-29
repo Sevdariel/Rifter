@@ -33,23 +33,36 @@ will be replaced by the real views in M4.
 
 ## Technical notes
 
-- Runtime config: `AppConfig` (`core/config`) fetches `config.json` then
-  overlays `config.local.json` in a `provideAppInitializer` — the API never
-  sees secrets at build time and nothing secret is committed.
-  `config.local.json` is gitignored, excluded from `ng build` assets
-  (`angular.json` `ignore`) and from Docker build contexts (`.dockerignore`) —
-  it exists only on the dev server. A `.devin/tests/config.test.mjs` assertion
-  pins all three exclusions.
+- Runtime config: `AppConfig` (`core/config`) delegates to
+  `app-config-loader`, which fetches `config.json` then overlays
+  `config.local.json` in a `provideAppInitializer` — the API never sees
+  secrets at build time and nothing secret is committed. `config.local.json`
+  is gitignored, excluded from `ng build` assets (`angular.json` `ignore`) and
+  from Docker build contexts (`.dockerignore`) — it exists only on the dev
+  server. A `.devin/tests/config.test.mjs` assertion pins all three
+  exclusions. Both files live in `public/` and are visible in browser devtools
+  — deliberate for a dev-only loopback harness: the token is the local
+  development API token, not a production secret, and it is sent only to the
+  configured API origin.
 - `authTokenInterceptor` attaches `X-Rifter-Token` only to requests whose
-  origin matches the configured `apiBaseUrl` (parsed-URL comparison, not a
-  string prefix — a lookalike host gets no token).
-- Wire DTOs in `core/api/api.models.ts` mirror `apps/api` response types
-  (dates serialize to ISO strings). `AnalysisReport` comes from
-  `@rifter/analysis`; the product UI replaces these copies with a proper
-  contract layer.
+  origin matches the configured `apiBaseUrl` (parsed-URL comparison in
+  `core/api/same-origin.ts`, not a string prefix — a lookalike host gets no
+  token).
+- API clients are split by feature under `core/api`: `MatchesApi`,
+  `AnalysisApi` and `ReportsApi`, each returning observables and backed by a
+  `*-api.model.ts` file. The DTOs mirror `apps/api` response types (dates
+  serialize to ISO strings). `AnalysisReport` comes from `@rifter/analysis`;
+  the product UI replaces these copies with a proper contract layer.
+- The dev views follow the store/facade/resolver pattern: a route resolver
+  preloads data before render, the facade orchestrates API calls, polling and
+  actions (observables end to end — no promises), the signal store holds state
+  only, and the component reads the facade. See `dev/match-list/` and
+  `dev/report/` for the symmetric implementations.
+- Game-time formatting uses Luxon (`core/time/game-time.ts`).
 - Sentry (`core/sentry`): initialized from `sentryDsn` after config load —
   error reporting only (`tracesSampleRate: 0`), `beforeSend` scrub mirrors
   `apps/api` (redacts `X-Rifter-Token`, cookies, request bodies, query
-  strings). `Sentry.createErrorHandler` provides the Angular `ErrorHandler`
-  (the issue's "error boundary").
+  strings; scrubbers live in `sentry-event-scrub.ts` and
+  `sentry-breadcrumb-scrub.ts`). `Sentry.createErrorHandler` provides the
+  Angular `ErrorHandler` (the issue's "error boundary").
 - Dates in wire DTOs are ISO strings, not `Date` objects.

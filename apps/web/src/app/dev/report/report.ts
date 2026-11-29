@@ -1,8 +1,8 @@
-import { Component, computed, inject, input, resource } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { RifterApi } from '../../core/api/rifter-api';
 import { formatGameTime } from '../../core/time/game-time';
+import { ReportFacade } from './report.facade';
 
 /** Dev-only report detail: metadata strip, summary, moments table, raw JSON. */
 @Component({
@@ -12,18 +12,13 @@ import { formatGameTime } from '../../core/time/game-time';
   styleUrl: './report.scss',
 })
 export class Report {
-  private readonly api = inject(RifterApi);
+  protected readonly facade = inject(ReportFacade);
 
-  /** Bound from the route param via withComponentInputBinding. */
+  /** Bound from the route param via withComponentInputBinding — display only. */
   public readonly matchId = input.required<string>();
 
-  protected readonly reportResource = resource({
-    params: () => ({ matchId: this.matchId() }),
-    loader: ({ params }) => this.api.getReport(params.matchId),
-  });
-
   protected readonly moments = computed(() => {
-    const detail = this.reportResource.value();
+    const detail = this.facade.detail();
     if (!detail) {
       return [];
     }
@@ -37,15 +32,7 @@ export class Report {
   });
 
   protected readonly rawJson = computed(() => {
-    const detail = this.reportResource.value();
+    const detail = this.facade.detail();
     return detail ? JSON.stringify(detail.report, null, 2) : '';
-  });
-
-  protected readonly errorMessage = computed(() => {
-    const error = this.reportResource.error();
-    if (!error) {
-      return null;
-    }
-    return error instanceof Error ? error.message : String(error);
   });
 }

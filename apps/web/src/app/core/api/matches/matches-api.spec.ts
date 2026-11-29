@@ -3,13 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { AppConfig } from '../config/app-config';
-import { RifterApi } from './rifter-api';
+import { AppConfig } from '../../config/app-config';
+import { MatchesApi } from './matches-api';
 
 const BASE = 'http://api.test';
 
-describe('RifterApi', () => {
-  let api: RifterApi;
+describe('MatchesApi', () => {
+  let api: MatchesApi;
   let controller: HttpTestingController;
 
   beforeEach(() => {
@@ -20,45 +20,38 @@ describe('RifterApi', () => {
         provideHttpClientTesting(),
       ],
     });
-    api = TestBed.inject(RifterApi);
+    api = TestBed.inject(MatchesApi);
     controller = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => controller.verify());
 
-  it('lists matches', async () => {
-    const promise = api.listMatches();
+  it('lists matches', () => {
+    let result: unknown;
+    api.listMatches().subscribe((value) => (result = value));
     controller.expectOne(`${BASE}/matches`).flush([]);
-    expect(await promise).toEqual([]);
+    expect(result).toEqual([]);
   });
 
-  it('encodes the match id in report and match URLs', async () => {
-    const promise = api.getReport('EUW1_12/34');
-    controller.expectOne(`${BASE}/reports/EUW1_12%2F34`).flush({});
-    await promise;
-  });
-
-  it('posts the count to sync/recent', async () => {
-    const promise = api.syncRecent(5);
+  it('posts the count to sync/recent', () => {
+    api.syncRecent(5).subscribe();
     const req = controller.expectOne(`${BASE}/matches/sync/recent`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ count: 5 });
     req.flush({});
-    await promise;
   });
 
-  it('posts the match id to analysis/jobs', async () => {
-    const promise = api.enqueueAnalysis('EUW1_1');
-    const req = controller.expectOne(`${BASE}/analysis/jobs`);
+  it('posts sync/all', () => {
+    api.syncAll().subscribe();
+    const req = controller.expectOne(`${BASE}/matches/sync/all`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ matchId: 'EUW1_1' });
     req.flush({});
-    await promise;
   });
 
-  it('reads sync status', async () => {
-    const promise = api.syncStatus();
+  it('reads sync status', () => {
+    let result: unknown;
+    api.syncStatus().subscribe((value) => (result = value));
     controller.expectOne(`${BASE}/matches/sync/status`).flush({ running: false });
-    expect(await promise).toEqual({ running: false });
+    expect(result).toEqual({ running: false });
   });
 });

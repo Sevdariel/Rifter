@@ -1,7 +1,9 @@
 import type { Breadcrumb, ErrorEvent } from '@sentry/angular';
 import { describe, expect, it } from 'vitest';
 
-import { buildSentryOptions, scrubSentryBreadcrumb, scrubSentryEvent } from './sentry';
+import { buildSentryOptions } from './sentry';
+import { scrubSentryBreadcrumb } from './sentry-breadcrumb-scrub';
+import { scrubSentryEvent } from './sentry-event-scrub';
 
 describe('buildSentryOptions', () => {
   it('returns undefined without a DSN', () => {

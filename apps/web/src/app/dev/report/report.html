@@ -5,11 +5,9 @@
     <span class="dev-badge">dev-only</span>
   </header>
 
-  @if (reportResource.isLoading()) {
-    <p class="empty">Loading…</p>
-  } @else if (errorMessage(); as message) {
+  @if (facade.error(); as message) {
     <p class="banner error" role="alert">{{ message }}</p>
-  } @else if (reportResource.value(); as detail) {
+  } @else if (facade.detail(); as detail) {
     <section class="metadata" aria-label="Report metadata">
       <span class="tier" [class.tier-full]="detail.dataTier === 'full'">{{ detail.dataTier }}</span>
       <dl>

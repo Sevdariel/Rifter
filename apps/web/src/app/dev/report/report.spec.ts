@@ -1,9 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { RifterApi } from '../../core/api/rifter-api';
-import type { ReportDetail } from '../../core/api/api.models';
+import type { ReportDetail } from '../../core/api/reports/reports-api.model';
+import { ReportFacade } from './report.facade';
 import { Report } from './report';
 
 const DETAIL: ReportDetail = {
@@ -47,27 +48,30 @@ const DETAIL: ReportDetail = {
   },
 };
 
-async function setup(detail: ReportDetail | Error = DETAIL) {
-  const api = {
-    getReport:
-      detail instanceof Error
-        ? vi.fn(async () => Promise.reject(detail))
-        : vi.fn(async () => detail),
+function fakeFacade(overrides: Record<string, unknown> = {}) {
+  return {
+    detail: signal<ReportDetail | null>(DETAIL),
+    error: signal<string | null>(null),
+    load: () => undefined,
+    ...overrides,
   };
+}
+
+async function setup(facade: ReturnType<typeof fakeFacade>) {
   await TestBed.configureTestingModule({
     imports: [Report],
-    providers: [{ provide: RifterApi, useValue: api }, provideRouter([])],
+    providers: [{ provide: ReportFacade, useValue: facade }, provideRouter([])],
   }).compileComponents();
   const fixture = TestBed.createComponent(Report);
   fixture.componentRef.setInput('matchId', 'EUW1_1');
-  await fixture.whenStable();
   fixture.detectChanges();
+  await fixture.whenStable();
   return fixture;
 }
 
 describe('Report', () => {
   it('renders metadata, summary and moments with formatted times', async () => {
-    const fixture = await setup();
+    const fixture = await setup(fakeFacade());
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('basic');
     expect(text).toContain('15.22');
@@ -79,20 +83,25 @@ describe('Report', () => {
   });
 
   it('marks the top-priority moment', async () => {
-    const fixture = await setup();
-    const top = fixture.nativeElement.querySelector('tr.top');
-    expect(top?.textContent).toContain('Baron throw');
-    expect(top?.querySelector('.top-badge')?.textContent).toContain('top');
+    const fixture = await setup(fakeFacade());
+    const rows = fixture.nativeElement.querySelectorAll('tr.top');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.textContent).toContain('Baron throw');
   });
 
-  it('exposes the raw JSON in a details block', async () => {
-    const fixture = await setup();
-    const pre = fixture.nativeElement.querySelector('details pre');
-    expect(pre?.textContent).toContain('"Baron throw"');
+  it('renders the raw JSON details section', async () => {
+    const fixture = await setup(fakeFacade());
+    const pre = fixture.nativeElement.querySelector('pre');
+    expect(pre?.textContent).toContain('"topPriority": 1');
   });
 
-  it('shows the error when the report fails to load', async () => {
-    const fixture = await setup(new Error('not found'));
+  it('shows the facade error when loading failed', async () => {
+    const fixture = await setup(
+      fakeFacade({
+        detail: signal<ReportDetail | null>(null),
+        error: signal<string | null>('not found'),
+      }),
+    );
     const banner = fixture.nativeElement.querySelector('.banner.error');
     expect(banner?.textContent).toContain('not found');
   });

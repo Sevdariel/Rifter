@@ -1,54 +1,10 @@
 import { ErrorHandler } from '@angular/core';
 import * as Sentry from '@sentry/angular';
-import type { Breadcrumb, BrowserOptions, ErrorEvent } from '@sentry/angular';
+import type { BrowserOptions } from '@sentry/angular';
 
 import type { AppConfig } from '../config/app-config';
-
-const SENSITIVE_HEADERS = new Set([
-  'authorization',
-  'cookie',
-  'set-cookie',
-  'x-rifter-token',
-  'x-riot-token',
-]);
-
-/**
- * `beforeSend` hook — mirrors the API scrubber: error reports never carry
- * credential material. Puuid and match ids stay as debugging identifiers.
- */
-export function scrubSentryEvent(event: ErrorEvent): ErrorEvent {
-  if (event.request) {
-    delete (event.request as Record<string, unknown>)['data'];
-    delete (event.request as Record<string, unknown>)['query_string'];
-    if (event.request.url) {
-      event.request.url = event.request.url.split('?')[0];
-    }
-  }
-  const headers = event.request?.headers;
-  if (headers) {
-    for (const key of Object.keys(headers)) {
-      if (SENSITIVE_HEADERS.has(key.toLowerCase())) {
-        headers[key] = '[Redacted]';
-      }
-    }
-  }
-  if (event.request?.cookies) {
-    event.request.cookies = { '[filtered]': 'true' };
-  }
-  return event;
-}
-
-/**
- * `beforeBreadcrumb` hook — browser SDK breadcrumbs keep full request URLs;
- * strip query strings there too (the `request` scrub does not cover them).
- */
-export function scrubSentryBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
-  const url = breadcrumb.data?.['url'];
-  if (typeof url === 'string' && url.includes('?')) {
-    breadcrumb.data = { ...breadcrumb.data, url: url.split('?')[0] };
-  }
-  return breadcrumb;
-}
+import { scrubSentryBreadcrumb } from './sentry-breadcrumb-scrub';
+import { scrubSentryEvent } from './sentry-event-scrub';
 
 /** Sentry options from the runtime config; undefined disables error reporting. */
 export function buildSentryOptions(

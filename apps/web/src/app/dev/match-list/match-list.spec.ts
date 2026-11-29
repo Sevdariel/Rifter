@@ -1,38 +1,40 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RifterApi } from '../../core/api/rifter-api';
-import type { MatchSummary, ReportSummary } from '../../core/api/api.models';
 import { AppConfig } from '../../core/config/app-config';
+import { MatchListFacade } from './match-list.facade';
+import type { MatchRow } from './match-list.model';
 import { MatchList } from './match-list';
 
-const MATCH: MatchSummary = {
-  matchId: 'EUW1_1',
-  queueId: 420,
-  gameCreationMs: 1_700_000_000_000,
-  gameDurationSec: 1800,
-  fetchedAt: '2026-11-20T10:00:00.000Z',
+const ROW: MatchRow = {
+  match: {
+    matchId: 'EUW1_1',
+    queueId: 420,
+    gameCreationMs: 1_700_000_000_000,
+    gameDurationSec: 1800,
+    fetchedAt: '2026-11-20T10:00:00.000Z',
+  },
+  report: {
+    matchId: 'EUW1_1',
+    dataTier: 'basic',
+    locale: 'pl',
+    contractVersion: 1,
+    promptVersion: 1,
+    modelDigest: 'sha256:abc',
+    summary: 's',
+    gameCreationMs: 1_700_000_000_000,
+    updatedAt: '2026-11-20T11:00:00.000Z',
+  },
+  job: null,
 };
 
-const REPORT: ReportSummary = {
-  matchId: 'EUW1_1',
-  dataTier: 'basic',
-  locale: 'pl',
-  contractVersion: 1,
-  promptVersion: 1,
-  modelDigest: 'sha256:abc',
-  summary: 's',
-  gameCreationMs: 1_700_000_000_000,
-  updatedAt: '2026-11-20T11:00:00.000Z',
-};
-
-function fakeApi(overrides: Partial<RifterApi> = {}): Partial<RifterApi> {
+function fakeFacade(overrides: Record<string, unknown> = {}) {
   return {
-    listMatches: vi.fn(async () => [MATCH]),
-    listReports: vi.fn(async () => [REPORT]),
-    listJobs: vi.fn(async () => []),
-    syncStatus: vi.fn(async () => ({
+    rows: signal<MatchRow[]>([ROW]),
+    matches: signal([]),
+    syncStatus: signal({
       running: false,
       done: true,
       listed: 1,
@@ -41,47 +43,38 @@ function fakeApi(overrides: Partial<RifterApi> = {}): Partial<RifterApi> {
       skippedCached: 0,
       skippedNonSr: 0,
       failed: 0,
-    })),
-    syncRecent: vi.fn(async () => ({
-      requested: 5,
-      stored: 1,
-      skippedCached: 0,
-      skippedNonSr: 0,
-      matchIds: ['EUW1_1'],
-    })),
-    syncAll: vi.fn(async () => ({
-      running: true,
-      done: false,
-      listed: 0,
-      fetched: 0,
-      stored: 0,
-      skippedCached: 0,
-      skippedNonSr: 0,
-      failed: 0,
-    })),
-    enqueueAnalysis: vi.fn(async () => ({ job: {} as never, created: true })),
+    }),
+    busy: signal(false),
+    error: signal<string | null>(null),
+    startPolling: vi.fn(),
+    stopPolling: vi.fn(),
+    syncRecent: vi.fn(),
+    syncAll: vi.fn(),
+    analyze: vi.fn(),
+    load: vi.fn(),
+    refresh: vi.fn(),
     ...overrides,
   };
 }
 
-async function setup(api: Partial<RifterApi>, isConfigured = true) {
+async function setup(facade: ReturnType<typeof fakeFacade>, isConfigured = true) {
   await TestBed.configureTestingModule({
     imports: [MatchList],
     providers: [
-      { provide: RifterApi, useValue: api },
+      { provide: MatchListFacade, useValue: facade },
       { provide: AppConfig, useValue: { isConfigured } },
       provideRouter([]),
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(MatchList);
-  await fixture.whenStable();
   fixture.detectChanges();
+  await fixture.whenStable();
   return fixture;
 }
 
 describe('MatchList', () => {
   it('renders match rows with queue, tier and report link', async () => {
-    const fixture = await setup(fakeApi());
+    const fixture = await setup(fakeFacade());
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('EUW1_1');
     expect(text).toContain('Ranked Solo');
@@ -93,43 +86,43 @@ describe('MatchList', () => {
   });
 
   it('shows the empty state when no matches are stored', async () => {
-    const fixture = await setup(fakeApi({ listMatches: vi.fn(async () => []) }));
+    const fixture = await setup(fakeFacade({ rows: signal<MatchRow[]>([]) }));
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('No matches stored');
   });
 
-  it('warns when the API token is not configured', async () => {
-    const fixture = await setup(fakeApi(), false);
-    const banner = fixture.nativeElement.querySelector('.banner.warn');
-    expect(banner?.textContent).toContain('config.local.json');
+  it('shows the configuration warning when the token is missing', async () => {
+    const fixture = await setup(fakeFacade(), false);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('config.local.json');
   });
 
-  it('enqueues analysis and refreshes on Analyze', async () => {
-    const api = fakeApi();
-    const fixture = await setup(api);
-    const button = fixture.nativeElement.querySelector('.actions button') as HTMLButtonElement;
-    button.click();
-    await fixture.whenStable();
-    expect(api.enqueueAnalysis).toHaveBeenCalledWith('EUW1_1');
-    expect(api.listJobs).toHaveBeenCalled();
-  });
-
-  it('keeps a failed action error visible after the follow-up refresh', async () => {
-    const api = fakeApi({ enqueueAnalysis: vi.fn(async () => Promise.reject(new Error('429'))) });
-    const fixture = await setup(api);
-    const button = fixture.nativeElement.querySelector('.actions button') as HTMLButtonElement;
-    button.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
+  it('shows facade errors in the banner', async () => {
+    const fixture = await setup(fakeFacade({ error: signal<string | null>('API unreachable') }));
     const banner = fixture.nativeElement.querySelector('.banner.error');
-    expect(banner?.textContent).toContain('429');
-    expect(api.listMatches).toHaveBeenCalledTimes(2);
+    expect(banner?.textContent).toContain('API unreachable');
   });
 
-  it('shows API errors in the alert banner', async () => {
-    const api = fakeApi({ listMatches: vi.fn(async () => Promise.reject(new Error('boom'))) });
-    const fixture = await setup(api);
-    const banner = fixture.nativeElement.querySelector('.banner.error');
-    expect(banner?.textContent).toContain('boom');
+  it('delegates actions to the facade', async () => {
+    const facade = fakeFacade();
+    const fixture = await setup(facade);
+    const buttons = fixture.nativeElement.querySelectorAll('button');
+    (buttons[0] as HTMLButtonElement).click();
+    expect(facade.syncRecent).toHaveBeenCalled();
+    (buttons[1] as HTMLButtonElement).click();
+    expect(facade.syncAll).toHaveBeenCalled();
+    (buttons[2] as HTMLButtonElement).click();
+    expect(facade.refresh).toHaveBeenCalled();
+    const analyze = fixture.nativeElement.querySelector('.actions button');
+    (analyze as HTMLButtonElement).click();
+    expect(facade.analyze).toHaveBeenCalledWith('EUW1_1');
+  });
+
+  it('starts polling on init and stops on destroy', async () => {
+    const facade = fakeFacade();
+    const fixture = await setup(facade);
+    expect(facade.startPolling).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+    expect(facade.stopPolling).toHaveBeenCalledTimes(1);
   });
 });
