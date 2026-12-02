@@ -646,3 +646,44 @@ test('root manifest verify:ci mirrors the CI workflow steps in order', () => {
     'verify:ci builds before testing, like CI',
   );
 });
+
+test('frontend file-structure rule pins the feature-first layout', () => {
+  const frontend = read('.devin/rules/frontend.md');
+  for (const requirement of [
+    '## File structure',
+    'src/app/features/<feature>/',
+    '`core` is not a feature',
+    '`api/` — HTTP client services',
+    '`models/` — interfaces and type aliases',
+    '`consts/` — constants',
+    '`services/` — injectable service classes',
+    '`facades/` — orchestration facades',
+    '`interceptors/` — HTTP interceptors',
+    '`guards/` — route guards',
+    '`routes/` — route definitions',
+    'Interceptor, resolver, and guard files are pure',
+    '`stores/` — state-only signal stores',
+    '`resolvers/` — route resolvers',
+    '`helpers/` — pure functions',
+    '`views/` — the component',
+    'plural folders',
+    'helper functions move to `helpers/`',
+    'full names (`httpClient`, not `http`)',
+    'observables end to end',
+    'preloaded in a resolver before render',
+    'Spec files sit next to the file they test',
+  ]) {
+    assert.ok(frontend.includes(requirement), `frontend.md file-structure: ${requirement}`);
+  }
+  // Canonical agent instructions must not prescribe the pre-features root.
+  assert.ok(!read('AGENTS.md').includes('under `src/app/<feature>/`'), 'AGENTS.md: stale feature root');
+  assert.ok(
+    !read('.devin/skills/add-frontend-feature/SKILL.md').includes('apps/web/src/app/<feature>/'),
+    'add-frontend-feature: stale feature root',
+  );
+  assert.ok(read('AGENTS.md').includes('src/app/features/<feature>/'), 'AGENTS.md: new feature root');
+  assert.ok(
+    read('.devin/skills/add-frontend-feature/SKILL.md').includes('apps/web/src/app/features/<feature>/'),
+    'add-frontend-feature: new feature root',
+  );
+});
