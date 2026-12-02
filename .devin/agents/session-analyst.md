@@ -1,7 +1,7 @@
 ---
 name: session-analyst
 description: Analyze the course of a completed or ongoing agent session and propose concrete improvements for future sessions in quality, time, and token cost
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

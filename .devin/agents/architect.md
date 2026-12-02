@@ -1,7 +1,7 @@
 ---
 name: architect
 description: Propose a minimal source-backed implementation plan with contracts, boundaries, data flow, and test locations
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

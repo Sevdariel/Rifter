@@ -1,7 +1,7 @@
 ---
 name: figma-designer
 description: Build and maintain Rifter views, reusable components, and design tokens in Figma through FigmaBridge
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

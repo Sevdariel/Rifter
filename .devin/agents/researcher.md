@@ -1,7 +1,7 @@
 ---
 name: researcher
 description: Investigate repository evidence, requirements, options, and unresolved questions without network access or file changes
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

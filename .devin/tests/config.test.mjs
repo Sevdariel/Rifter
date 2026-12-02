@@ -211,7 +211,7 @@ test('run-tests skill lists the real workspace commands', () => {
   }
 });
 
-test('specialist profiles have unique names, swe-2-max model, and least-privilege tools', () => {
+test('specialist profiles have unique names, swe-2.1-max model, and least-privilege tools', () => {
   const files = readdirSync(resolve(root, '.devin/agents')).sort();
   assert.deepEqual(
     files,
@@ -224,7 +224,7 @@ test('specialist profiles have unique names, swe-2-max model, and least-privileg
     assert.match(header, /^description: \S.+$/m);
     const keys = [...header.matchAll(/^([A-Za-z][A-Za-z0-9-]*):/gm)].map((match) => match[1]);
     assert.deepEqual(keys, ['name', 'description', 'model', 'allowed-tools']);
-    assert.equal(header.match(/^model: (.+)$/m)?.[1], 'swe-2-max', name);
+    assert.equal(header.match(/^model: (.+)$/m)?.[1], 'swe-2.1-max', name);
     const tools = name === 'public-researcher' ? ['web_search', 'webfetch'] : ['read', 'grep', 'glob'];
     if (['architect', 'researcher', 'session-analyst'].includes(name)) tools.push('skill');
     if (name === 'test-engineer') tools.push('exec', 'get_output');

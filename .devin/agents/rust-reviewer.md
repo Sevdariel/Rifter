@@ -1,7 +1,7 @@
 ---
 name: rust-reviewer
 description: Independently review Rust changes in the Tauri desktop crate and the ROFL parser for safety, IPC exposure, async correctness, and untrusted-input handling
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

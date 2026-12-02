@@ -1,7 +1,7 @@
 ---
 name: security-reviewer
 description: Produce a scoped threat model or independently review final changes for evidence-backed security risks
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

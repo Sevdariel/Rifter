@@ -1,7 +1,7 @@
 ---
 name: test-engineer
 description: Execute assigned finite verification commands with existing approvals and report change-set-specific evidence
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep
