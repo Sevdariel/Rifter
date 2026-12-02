@@ -8,9 +8,9 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
-import { authTokenInterceptor } from './core/api/auth-token.interceptor';
-import { AppConfig } from './core/config/app-config';
-import { initSentry, sentryErrorHandlerProvider } from './core/sentry/sentry';
+import { authTokenInterceptor } from './features/auth/interceptors/auth-token.interceptor';
+import { AppConfig } from './features/config/services/app-config';
+import { initSentry, sentryErrorHandlerProvider } from './features/sentry/services/sentry';
 
 export const appConfig: ApplicationConfig = {
   providers: [
