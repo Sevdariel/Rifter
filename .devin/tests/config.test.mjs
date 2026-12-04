@@ -647,6 +647,13 @@ test('root manifest verify:ci mirrors the CI workflow steps in order', () => {
   );
 });
 
+test('commit rules pin small single-scope commits', () => {
+  assert.ok(
+    read('AGENTS.md').includes('Commits are small and single-scope'),
+    'AGENTS.md: small single-scope commit rule',
+  );
+});
+
 test('frontend file-structure rule pins the feature-first layout', () => {
   const frontend = read('.devin/rules/frontend.md');
   for (const requirement of [
