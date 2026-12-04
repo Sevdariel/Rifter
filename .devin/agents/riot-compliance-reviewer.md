@@ -1,7 +1,7 @@
 ---
 name: riot-compliance-reviewer
 description: Independently review changes against Riot Games third-party policies for live capture, data sources, replays, and AI output timing
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

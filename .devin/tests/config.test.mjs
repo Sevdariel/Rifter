@@ -99,9 +99,30 @@ test('local agent configuration and personal data stay gitignored', () => {
     '.figma-refs/',
     '*.rofl',
     '.env',
+    'apps/web/public/config.local.json',
   ]) {
     assert.ok(ignore.split(/\r?\n/).includes(entry), entry);
   }
+  // The web API token file must also stay out of Docker build contexts and
+  // ng build artifacts — gitignore alone does not stop COPY/public globs.
+  assert.ok(
+    read('.dockerignore').split(/\r?\n/).includes('apps/web/public/config.local.json'),
+    'apps/web/public/config.local.json missing from .dockerignore',
+  );
+  // The ignore must live in the production configuration: the shared options
+  // block also applies to `ng serve`, which must still serve the overlay.
+  const assets =
+    json('apps/web/angular.json').projects.web.architect.build.configurations.production.assets;
+  assert.ok(
+    assets.some((a) => a.ignore?.includes('config.local.json')),
+    'angular.json production assets must ignore config.local.json',
+  );
+  assert.ok(
+    !json('apps/web/angular.json').projects.web.architect.build.options.assets.some((a) =>
+      a.ignore?.includes('config.local.json'),
+    ),
+    'dev-server assets must keep serving config.local.json',
+  );
 });
 
 test('project skills have discoverable names, descriptions, and explicit triggers', () => {
@@ -190,7 +211,7 @@ test('run-tests skill lists the real workspace commands', () => {
   }
 });
 
-test('specialist profiles have unique names, swe-2-max model, and least-privilege tools', () => {
+test('specialist profiles have unique names, swe-2.1-max model, and least-privilege tools', () => {
   const files = readdirSync(resolve(root, '.devin/agents')).sort();
   assert.deepEqual(
     files,
@@ -203,7 +224,7 @@ test('specialist profiles have unique names, swe-2-max model, and least-privileg
     assert.match(header, /^description: \S.+$/m);
     const keys = [...header.matchAll(/^([A-Za-z][A-Za-z0-9-]*):/gm)].map((match) => match[1]);
     assert.deepEqual(keys, ['name', 'description', 'model', 'allowed-tools']);
-    assert.equal(header.match(/^model: (.+)$/m)?.[1], 'swe-2-max', name);
+    assert.equal(header.match(/^model: (.+)$/m)?.[1], 'swe-2.1-max', name);
     const tools = name === 'public-researcher' ? ['web_search', 'webfetch'] : ['read', 'grep', 'glob'];
     if (['architect', 'researcher', 'session-analyst'].includes(name)) tools.push('skill');
     if (name === 'test-engineer') tools.push('exec', 'get_output');
@@ -623,5 +644,53 @@ test('root manifest verify:ci mirrors the CI workflow steps in order', () => {
   assert.ok(
     verify.indexOf('pnpm -r build') < verify.indexOf('pnpm -r test'),
     'verify:ci builds before testing, like CI',
+  );
+});
+
+test('commit rules pin small single-scope commits', () => {
+  assert.ok(
+    read('AGENTS.md').includes('Commits are small and single-scope'),
+    'AGENTS.md: small single-scope commit rule',
+  );
+});
+
+test('frontend file-structure rule pins the feature-first layout', () => {
+  const frontend = read('.devin/rules/frontend.md');
+  for (const requirement of [
+    '## File structure',
+    'src/app/features/<feature>/',
+    '`core` is not a feature',
+    '`api/` — HTTP client services',
+    '`models/` — interfaces and type aliases',
+    '`consts/` — constants',
+    '`services/` — injectable service classes',
+    '`facades/` — orchestration facades',
+    '`interceptors/` — HTTP interceptors',
+    '`guards/` — route guards',
+    '`routes/` — route definitions',
+    'Interceptor, resolver, and guard files are pure',
+    '`stores/` — state-only signal stores',
+    '`resolvers/` — route resolvers',
+    '`helpers/` — pure functions',
+    '`views/` — the component',
+    'plural folders',
+    'helper functions move to `helpers/`',
+    'full names (`httpClient`, not `http`)',
+    'observables end to end',
+    'preloaded in a resolver before render',
+    'Spec files sit next to the file they test',
+  ]) {
+    assert.ok(frontend.includes(requirement), `frontend.md file-structure: ${requirement}`);
+  }
+  // Canonical agent instructions must not prescribe the pre-features root.
+  assert.ok(!read('AGENTS.md').includes('under `src/app/<feature>/`'), 'AGENTS.md: stale feature root');
+  assert.ok(
+    !read('.devin/skills/add-frontend-feature/SKILL.md').includes('apps/web/src/app/<feature>/'),
+    'add-frontend-feature: stale feature root',
+  );
+  assert.ok(read('AGENTS.md').includes('src/app/features/<feature>/'), 'AGENTS.md: new feature root');
+  assert.ok(
+    read('.devin/skills/add-frontend-feature/SKILL.md').includes('apps/web/src/app/features/<feature>/'),
+    'add-frontend-feature: new feature root',
   );
 });

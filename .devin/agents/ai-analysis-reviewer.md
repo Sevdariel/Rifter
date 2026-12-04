@@ -1,7 +1,7 @@
 ---
 name: ai-analysis-reviewer
 description: Independently review LLM prompts, model configuration, report contracts, and moment detection for grounding, hallucination risk, data handling, and cost
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

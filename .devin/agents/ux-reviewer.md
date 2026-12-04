@@ -1,7 +1,7 @@
 ---
 name: ux-reviewer
 description: Review scoped interactions, responsive states, and accessibility using source and parent-supplied evidence
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Independently review final changes for correctness, regressions, test coverage, and minimal maintainable scope
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - read
   - grep

@@ -1,7 +1,7 @@
 ---
 name: public-researcher
 description: Research public documentation from sanitized parent context without repository access or file changes
-model: swe-2-max
+model: swe-2.1-max
 allowed-tools:
   - web_search
   - webfetch
