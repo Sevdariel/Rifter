@@ -18,7 +18,7 @@ Toolchain facts discovered on this machine (Windows 11, MSYS shell, nvm4w Node).
 ## Shell and runner traps
 
 - PowerShell execution policy blocks `npx.ps1`/`pnpm.ps1` shims — use the `.cmd` variants (`npx.cmd`, `pnpm.cmd`) or `cmd /c` wrapping when the bash shell is unavailable.
-- Windows PowerShell 5.1 has no null-coalescing operator (`??`) — use explicit `if (-not $x)` fallbacks in one-liners.
+- Windows PowerShell 5.1 has no null-coalescing operator (`??`). For a null-or-absent fallback use an explicit null test (`if ($null -eq $x)`); use `if (-not $x)` only when empty/falsy values should also fall back.
 - Inline nested quoting beyond two levels (bash inside powershell inside python) is unreliable — write a script file with the write tool or a heredoc-to-file and execute that instead of fighting escaping layers.
 - The WSL/bash relay can die mid-session (`execvpe(/bin/bash) failed`). Fall back to `shell_flavor: powershell` plus `.cmd` shims; do not retry bash in a loop.
 - `sort` on Windows resolves to the Windows `sort.exe` utility, not coreutils — avoid it in pipes or qualify the intended binary.
