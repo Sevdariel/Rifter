@@ -97,7 +97,9 @@ new template file in the package.
 - Ollama runs on the host either way. Host dev keeps `OLLAMA_BASE_URL` at
   the `localhost` default; the compose API must keep the
   `host.docker.internal` default — overriding it back to loopback in the
-  root `.env` reproduces the container-loopback failure.
+  root `.env` reproduces the container-loopback failure. `OLLAMA_MODEL`,
+  `OLLAMA_FREE_VRAM_MB`, and `OLLAMA_THINK` pass through from the root
+  `.env` (or shell) into the container when set.
 - **Stale reuse limitation** (accepted, dev single-user): the dedupe key has
   no locale or model axis, so a succeeded report is reused across
   `ANALYSIS_LOCALE` switches and model-tier changes. Regeneration needs a

@@ -737,8 +737,13 @@ test('docker web harness pins runtime config, migration, and profile wiring', ()
   for (const requirement of [
     'OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}',
     'host.docker.internal:host-gateway',
+    'OLLAMA_MODEL: ${OLLAMA_MODEL:-}',
+    'OLLAMA_FREE_VRAM_MB: ${OLLAMA_FREE_VRAM_MB:-}',
+    'OLLAMA_THINK: ${OLLAMA_THINK:-}',
   ])
     assert.ok(backend.includes(requirement), `backend compose: ${requirement}`);
+  for (const requirement of ['OLLAMA_MODEL: ${OLLAMA_MODEL:-}', 'OLLAMA_FREE_VRAM_MB: ${OLLAMA_FREE_VRAM_MB:-}', 'OLLAMA_THINK: ${OLLAMA_THINK:-}'])
+    assert.ok(full.includes(requirement), `full compose: ${requirement}`);
 
   const nginx = read('apps/web/nginx.conf');
   assert.ok(nginx.includes('return 444'), 'nginx: foreign Host rejected');

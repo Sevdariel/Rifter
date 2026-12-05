@@ -41,14 +41,22 @@ const envSchema = z.object({
     .default("euw1"),
 
   OLLAMA_BASE_URL: loopbackUrl("OLLAMA_BASE_URL").default("http://localhost:11434"),
-  // Forced model tag — bypasses VRAM tier selection when set.
-  OLLAMA_MODEL: z.string().min(1).optional(),
+  // Forced model tag — bypasses VRAM tier selection when set. Empty string
+  // counts as unset: compose passthroughs substitute "" for absent vars.
+  OLLAMA_MODEL: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(1).optional()),
   // Forced free-VRAM figure (MiB) — probe override for hosts without nvidia-smi.
-  OLLAMA_FREE_VRAM_MB: z.coerce.number().int().min(0).optional(),
-  OLLAMA_THINK: z
-    .enum(["true", "false"])
-    .default("false")
-    .transform((value) => value === "true"),
+  // Same empty-as-unset rule; otherwise coercion would turn "" into 0 MiB.
+  OLLAMA_FREE_VRAM_MB: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().min(0).optional(),
+  ),
+  OLLAMA_THINK: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+  ),
   ANALYSIS_LOCALE: z.enum(["pl", "en"]).default("pl"),
   ANALYSIS_WORKER_ENABLED: z
     .enum(["true", "false"])

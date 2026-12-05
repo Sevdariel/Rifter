@@ -53,6 +53,11 @@ services:
       # Ollama stays on the host for GPU access; the container reaches it
       # through the Docker Desktop host gateway, not loopback.
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # Optional analysis knobs passthrough (empty means unset — the API's
+      # env validation drops empty strings before coercion).
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_FREE_VRAM_MB: ${OLLAMA_FREE_VRAM_MB:-}
+      OLLAMA_THINK: ${OLLAMA_THINK:-}
     # host-gateway is a no-op on Docker Desktop (which resolves
     # host.docker.internal natively) and covers other engines.
     extra_hosts:

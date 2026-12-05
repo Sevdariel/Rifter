@@ -19,7 +19,10 @@ Toolchain facts discovered on this machine (Windows 11, MSYS shell, nvm4w Node).
 
 - `.dockerignore` patterns do not cross `/` automatically — `**/.env` and `**/.env.*` (with `!**/.env.example`) are required to keep nested env files out of the build context; verify with a decoy `.env` in the built image.
 - Runtime images should pin `"files": ["dist"]` in the app manifest so `pnpm deploy` only ships build output, and run `USER node`.
-- Env vars validated by zod `min(1)` must be omitted from compose entirely — empty strings fail startup validation.
+- Env vars validated by zod `min(1)` must be omitted from compose entirely — empty strings fail startup validation —
+  unless the schema explicitly maps empty to unset (`z.preprocess` returning `undefined` for `""`) before
+  validation/coercion; then a documented `${VAR:-}` passthrough is safe. Never pass through bare into a
+  coerced numeric: `""` coerces to `0`, which is worse than unset.
 
 ## Output discipline
 

@@ -48,6 +48,22 @@ describe("validateEnv", () => {
     }
   });
 
+  it("treats empty optional Ollama overrides as unset", () => {
+    const env = validateEnv({ ...BASE, OLLAMA_MODEL: "", OLLAMA_FREE_VRAM_MB: "" });
+    expect(env.OLLAMA_MODEL).toBeUndefined();
+    expect(env.OLLAMA_FREE_VRAM_MB).toBeUndefined();
+    const forced = validateEnv({ ...BASE, OLLAMA_MODEL: "qwen3.5:4b", OLLAMA_FREE_VRAM_MB: "8192" });
+    expect(forced.OLLAMA_MODEL).toBe("qwen3.5:4b");
+    expect(forced.OLLAMA_FREE_VRAM_MB).toBe(8192);
+  });
+
+  it("treats empty OLLAMA_THINK as unset and parses explicit values", () => {
+    expect(validateEnv({ ...BASE, OLLAMA_THINK: "" }).OLLAMA_THINK).toBe(false);
+    expect(validateEnv({ ...BASE }).OLLAMA_THINK).toBe(false);
+    expect(validateEnv({ ...BASE, OLLAMA_THINK: "true" }).OLLAMA_THINK).toBe(true);
+    expect(() => validateEnv({ ...BASE, OLLAMA_THINK: "yes" })).toThrow();
+  });
+
   it("rejects Riot route values that would redirect the request host", () => {
     for (const route of ["europe", "americas", "asia", "sea"]) {
       expect(validateEnv({ ...BASE, RIOT_REGIONAL_ROUTE: route }).RIOT_REGIONAL_ROUTE).toBe(route);
