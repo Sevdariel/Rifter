@@ -59,6 +59,25 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Opt-in test harness in Docker: `--profile web` adds it to the stack.
+  # Default stays db+api so host `pnpm -C apps/web start` keeps port 4200.
+  web:
+    profiles: [web]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      # Written into the served config.json by the image entrypoint —
+      # the harness authenticates to the API with the same dev token.
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-rifter-dev-token}
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:3000}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    depends_on:
+      - api
+    # Loopback-only publish, same as the API.
+    ports:
+      - '127.0.0.1:4200:80'
+
   # Local observability stack: `docker compose -f docker-compose.backend.yml
   # --profile observability up`. See docker-compose.yml / docs/observability.md.
   loki:

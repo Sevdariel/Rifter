@@ -10,11 +10,34 @@ will be replaced by the real views in M4.
 
 ## Usage
 
-1. Start the stack (`docker compose -f docker-compose.backend.yml up` or
-   `pnpm -C apps/api start:dev` + Postgres + migrations).
+**Docker (one command):** `docker compose -f docker-compose.backend.yml --profile web up -d`
+starts db + migrations + api + web; the harness is at
+<http://localhost:4200/dev/matches>. The `web` service sits behind a compose
+profile so that the plain invocation keeps port 4200 free for the host dev
+server. Database migrations apply automatically on every `up` via the
+one-shot `migrate` service — a fresh volume needs no manual step.
+
+The web image entrypoint (`apps/web/docker/40-write-config.sh`) writes the
+served `config.json` from container environment — `API_AUTH_TOKEN`,
+`API_BASE_URL`, `SENTRY_DSN` — resolved from the root `.env` (compose
+substitution, not `apps/api/.env`), so the containerized harness
+authenticates with the same dev token as the API. `config.local.json` plays
+no role in Docker. `API_BASE_URL` is browser-side: it must be reachable from
+the host browser, which is why the default is `http://localhost:3000` and not
+the compose-internal `api` hostname. For sync to work the root `.env` needs
+`RIOT_API_KEY` and `DEV_PUUID` set (the API fails closed without them).
+
+**Host dev servers:**
+
+1. Start Postgres + migrations + API in Docker
+   (`docker compose -f docker-compose.backend.yml up -d`), or fully on the
+   host: Postgres, `pnpm --filter @rifter/api db:migrate`,
+   `pnpm -C apps/api start:dev`.
 2. Copy `apps/web/public/config.json` to `config.local.json` (gitignored) and
-   set `apiToken` to the same value as `API_AUTH_TOKEN` in `apps/api/.env`.
-   `sentryDsn` is optional — leave empty to keep error reporting off.
+   set `apiToken` to the effective token of the API you target: the root
+   `.env` value (or compose default) for the Docker API, `apps/api/.env` for
+   the host API. `sentryDsn` is optional — leave empty to keep error
+   reporting off.
 3. `pnpm -C apps/web start` → <http://localhost:4200/dev/matches>.
    Without `config.local.json` the harness boots but shows a "no API token"
    banner; API calls would 401.
@@ -45,7 +68,9 @@ will be replaced by the real views in M4.
   is gitignored, excluded from `ng build` assets (`angular.json` `ignore`) and
   from Docker build contexts (`.dockerignore`) — it exists only on the dev
   server. A `.devin/tests/config.test.mjs` assertion pins all three
-  exclusions. Both files live in `public/` and are visible in browser devtools
+  exclusions. In the Docker image there is no overlay: the nginx
+  entrypoint script (`apps/web/docker/40-write-config.sh`) writes `config.json`
+  from container env at startup. Both files live in `public/` and are visible in browser devtools
   — deliberate for a dev-only loopback harness: the token is the local
   development API token, not a production secret, and it is sent only to the
   configured API origin.
