@@ -53,6 +53,12 @@ will be replaced by the real views in M4.
   origin matches the configured `apiBaseUrl` (parsed-URL comparison in
   `features/auth/helpers/same-origin.ts`, not a string prefix — a lookalike host gets no
   token).
+- Error banners render `httpErrorMessage` (`features/dev/helpers/`), which
+  prefers the API's own `{error: {message}}` body and falls back to the
+  transport message. `HttpErrorResponse` does not extend `Error`, so a plain
+  `instanceof Error` check misses it and used to render "[object Object]".
+  `sync.lastError` and job errors already arrive from the server as strings
+  and need no conversion.
 - API clients are split by feature under `features/<feature>/api`:
   `MatchesApi`, `AnalysisApi` and `ReportsApi` (in the `matches`, `analysis`
   and `reports` features), each returning observables and backed by a
