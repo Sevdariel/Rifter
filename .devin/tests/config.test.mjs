@@ -694,3 +694,56 @@ test('frontend file-structure rule pins the feature-first layout', () => {
     'add-frontend-feature: new feature root',
   );
 });
+
+test('docker web harness pins runtime config, migration, and profile wiring', () => {
+  const script = read('apps/web/docker/40-write-config.sh');
+  assert.ok(!script.includes('\u000d'), 'entrypoint script must stay LF-only');
+  for (const requirement of ['json_escape', 'reject_control_chars', '/usr/share/nginx/html/config.json'])
+    assert.ok(script.includes(requirement), `entrypoint: ${requirement}`);
+
+  const dockerfile = read('apps/web/Dockerfile');
+  assert.ok(
+    dockerfile.includes('COPY apps/web/docker/40-write-config.sh /docker-entrypoint.d/40-write-config.sh'),
+    'Dockerfile: entrypoint script copied into docker-entrypoint.d',
+  );
+  assert.ok(
+    dockerfile.indexOf('COPY packages/analysis packages/analysis') < dockerfile.indexOf('COPY apps/web apps/web'),
+    'Dockerfile: analysis sources copied before web sources',
+  );
+  assert.ok(
+    dockerfile.indexOf('pnpm -C packages/analysis build') < dockerfile.indexOf('pnpm -C apps/web build'),
+    'Dockerfile: analysis built before web',
+  );
+
+  const backend = read('docker-compose.backend.yml');
+  for (const requirement of [
+    'profiles: [web]',
+    'API_AUTH_TOKEN: ${API_AUTH_TOKEN:-rifter-dev-token}',
+    'command: pnpm -C apps/api db:migrate',
+    'target: build',
+    'condition: service_completed_successfully',
+    "'127.0.0.1:4200:80'",
+  ])
+    assert.ok(backend.includes(requirement), `backend compose: ${requirement}`);
+
+  const full = read('docker-compose.yml');
+  for (const requirement of ['command: pnpm -C apps/api db:migrate', 'condition: service_completed_successfully'])
+    assert.ok(full.includes(requirement), `full compose: ${requirement}`);
+
+  const nginx = read('apps/web/nginx.conf');
+  assert.ok(nginx.includes('return 444'), 'nginx: foreign Host rejected');
+  assert.ok(nginx.includes('localhost|127'), 'nginx: loopback host allowlist');
+
+  // Exact escaping behavior, not just symbol presence: backslashes first,
+  // then double quotes — reversing the order double-escapes.
+  assert.ok(
+    script.includes("sed 's/\\\\/\\\\\\\\/g; s/\"/\\\\\"/g'"),
+    'entrypoint: exact sed escaping order',
+  );
+  assert.ok(nginx.includes("^(localhost|127\\.0\\.0\\.1)$"), 'nginx: exact host regex');
+
+  assert.ok(
+    full.includes('API_AUTH_TOKEN: ${API_AUTH_TOKEN:-rifter-dev-token}'),
+    'full compose: web token wiring',
+  );
+});
