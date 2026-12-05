@@ -19,7 +19,7 @@ const PULL_TIMEOUT_MS = 30 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 120_000;
 
 /**
- * Ollama lifecycle: detect/attach on loopback, manifest-only pull,
+ * Ollama lifecycle: detect/attach on a local host (loopback or the Docker host gateway), manifest-only pull,
  * verify-before-serve. The worker resolves a model per job — selection uses
  * free VRAM at inference time, never install-time state.
  */

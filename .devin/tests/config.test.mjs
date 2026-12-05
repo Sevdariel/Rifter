@@ -727,8 +727,18 @@ test('docker web harness pins runtime config, migration, and profile wiring', ()
     assert.ok(backend.includes(requirement), `backend compose: ${requirement}`);
 
   const full = read('docker-compose.yml');
-  for (const requirement of ['command: pnpm -C apps/api db:migrate', 'condition: service_completed_successfully'])
+  for (const requirement of [
+    'command: pnpm -C apps/api db:migrate',
+    'condition: service_completed_successfully',
+    'OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}',
+    'host.docker.internal:host-gateway',
+  ])
     assert.ok(full.includes(requirement), `full compose: ${requirement}`);
+  for (const requirement of [
+    'OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}',
+    'host.docker.internal:host-gateway',
+  ])
+    assert.ok(backend.includes(requirement), `backend compose: ${requirement}`);
 
   const nginx = read('apps/web/nginx.conf');
   assert.ok(nginx.includes('return 444'), 'nginx: foreign Host rejected');

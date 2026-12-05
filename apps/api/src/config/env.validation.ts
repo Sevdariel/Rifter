@@ -1,10 +1,13 @@
 import { z } from "zod";
 
-const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+// host.docker.internal is the Docker Desktop gateway back onto the host
+// machine — the same trust boundary as loopback, needed when the API itself
+// runs in a container while Ollama stays on the host for GPU access.
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "host.docker.internal"]);
 
 const loopbackUrl = (field: string) =>
   z.url().refine((value) => LOOPBACK_HOSTNAMES.has(new URL(value).hostname), {
-    message: `${field} must point to a loopback host`,
+    message: `${field} must point to a loopback or host-gateway host`,
   });
 
 const csvList = z.string().transform((value) =>

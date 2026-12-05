@@ -35,7 +35,12 @@ describe("validateEnv", () => {
   });
 
   it("enforces a loopback OLLAMA_BASE_URL", () => {
-    for (const url of ["http://127.0.0.1:11434", "http://[::1]:11434", "http://localhost:11434"]) {
+    for (const url of [
+      "http://127.0.0.1:11434",
+      "http://[::1]:11434",
+      "http://localhost:11434",
+      "http://host.docker.internal:11434",
+    ]) {
       expect(validateEnv({ ...BASE, OLLAMA_BASE_URL: url }).OLLAMA_BASE_URL).toBe(url);
     }
     for (const url of ["http://192.168.1.10:11434", "https://ollama.example.com", "http://0.0.0.0:11434"]) {

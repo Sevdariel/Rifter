@@ -50,6 +50,13 @@ services:
       RIOT_API_KEY: ${RIOT_API_KEY:-}
       RIOT_REGIONAL_ROUTE: ${RIOT_REGIONAL_ROUTE:-europe}
       RIOT_PLATFORM_ROUTE: ${RIOT_PLATFORM_ROUTE:-euw1}
+      # Ollama stays on the host for GPU access; the container reaches it
+      # through the Docker Desktop host gateway, not loopback.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    # host-gateway is a no-op on Docker Desktop (which resolves
+    # host.docker.internal natively) and covers other engines.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     # Loopback-only publish: the API stays unreachable from LAN.
     ports:
       - '127.0.0.1:3000:3000'
