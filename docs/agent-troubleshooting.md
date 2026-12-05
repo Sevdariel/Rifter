@@ -1,6 +1,6 @@
 # Agent troubleshooting discipline
 
-How agent sessions diagnose failures and survive the Windows development environment. Born from a session retrospective: a reproducible analysis failure was first misdiagnosed as model randomness, costing a full user cycle before the real root cause (a 4096-token default context window truncating reports) was found by exact-input reproduction.
+How agent sessions diagnose failures and survive the Windows development environment. Born from a session retrospective: a reproducible analysis failure was first misdiagnosed as model randomness, costing a full user cycle before the real root cause (Ollama defaulting `num_ctx` (the context window, distinct from the `num_predict` output cap) to 4096 tokens, truncating reports mid-JSON) was found by exact-input reproduction.
 
 ## Usage
 
