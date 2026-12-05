@@ -17,6 +17,22 @@ services:
       timeout: 3s
       retries: 12
 
+  # One-shot schema setup: applies drizzle migrations and exits. Runs from the
+  # api Dockerfile's build stage, which carries the dev dependency drizzle-kit;
+  # layers are shared with the api image build, so the extra target is cache-
+  # cheap. Re-runs on every `up` are a no-op when nothing is pending.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    command: pnpm -C apps/api db:migrate
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-rifter}:${POSTGRES_PASSWORD:-rifter}@db:5432/${POSTGRES_DB:-rifter}
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     build:
       context: .
@@ -40,6 +56,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   # Local observability stack: `docker compose -f docker-compose.backend.yml
   # --profile observability up`. See docker-compose.yml / docs/observability.md.

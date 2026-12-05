@@ -35,8 +35,13 @@ pnpm --filter @rifter/api db:migrate    # apply pending migrations
 ```
 
 `drizzle-kit` runs outside Nest and loads `apps/api/.env` via dotenv.
-Automating later (compose init step or CI job) only adds a new caller for
-`db:migrate`; the artifacts and code stay identical.
+
+Compose automates the caller: the one-shot `migrate` service (both compose
+files) runs `db:migrate` from the api Dockerfile's build stage — dev
+dependency `drizzle-kit` is not in the prod image — against the compose
+database on every `up`. It is a no-op when nothing is pending, and the api
+service only starts after it completes successfully. Host development keeps
+the manual commands above.
 
 ## Tests
 
