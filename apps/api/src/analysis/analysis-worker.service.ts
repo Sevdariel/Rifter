@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } fro
 import { ConfigService } from "@nestjs/config";
 
 import {
+  AnalysisError,
   analyzeMatch,
   ollamaGenerateJson,
   PROMPT_VERSION,
@@ -21,6 +22,7 @@ import type { AnalysisJobRow } from "./schema";
 import { loadPromptTemplate } from "./prompt-template";
 
 const MAX_ERROR_LEN = 1000;
+const MAX_FAILURE_OUTPUT_LEN = 4000;
 
 /**
  * In-process queue worker: one job at a time, claimed atomically via
@@ -96,6 +98,7 @@ export class AnalysisWorkerService implements OnModuleInit, OnApplicationShutdow
   }
 
   private async execute(job: AnalysisJobRow): Promise<void> {
+    let generationConfig: Record<string, unknown> | undefined;
     try {
       // Versions are stamped at enqueue; a job claimed after a version bump
       // would produce a report whose provenance lies about the pipeline that
@@ -112,6 +115,9 @@ export class AnalysisWorkerService implements OnModuleInit, OnApplicationShutdow
       const match = await this.matchesService.getNormalized(job.puuid, job.matchId);
       const model = await this.ollamaService.resolveModel();
       const clientConfig = this.ollamaService.clientConfig(model.name);
+      generationConfig = { ...clientConfig } as Record<string, unknown>;
+      delete generationConfig.baseUrl;
+      delete generationConfig.fetchImpl;
       const locale: ReportLocale = this.configService.get("ANALYSIS_LOCALE", { infer: true });
       const modelDigest = model.digest ?? "unknown";
       const result = await analyzeMatch(
@@ -143,7 +149,11 @@ export class AnalysisWorkerService implements OnModuleInit, OnApplicationShutdow
       const message = (error instanceof Error ? error.message : String(error)).slice(0, MAX_ERROR_LEN);
       this.logger.warn(`job ${job.id} (${job.matchId}) failed: ${message}`);
       try {
-        await this.analysisJobsService.markFailed(job.id, message);
+        const outputSample = error instanceof AnalysisError ? error.outputSample : undefined;
+        await this.analysisJobsService.markFailed(job.id, message, {
+          failureOutput: outputSample?.slice(0, MAX_FAILURE_OUTPUT_LEN),
+          generationConfig,
+        });
         this.metricsService.analysisJobs.inc({ status: "failed" });
       } catch (markError: unknown) {
         const label = markError instanceof Error ? markError.message : String(markError);

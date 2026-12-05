@@ -121,6 +121,17 @@ describe("analysis jobs integration (testcontainers)", () => {
     expect(reclaimed?.attempts).toBe(2);
   });
 
+  it("persists failure capture columns on markFailed", async () => {
+    const enqueued = await service.enqueue({ ...enqueueInput, promptVersion: 9 });
+    await service.claim();
+    const withCapture = await service.markFailed(enqueued.job.id, "validation failed", {
+      failureOutput: '{"summary": "incomplete',
+      generationConfig: { model: "qwen3.5:9b", numCtx: 24576 },
+    });
+    expect(withCapture.failureOutput).toBe('{"summary": "incomplete');
+    expect(withCapture.generationConfig).toEqual({ model: "qwen3.5:9b", numCtx: 24576 });
+  });
+
   it("re-enqueueing a failed job resets it to queued", async () => {
     const { job } = await service.enqueue({ ...enqueueInput, promptVersion: 8 });
     await service.claim();

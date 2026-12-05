@@ -28,6 +28,8 @@ export interface AnalysisJobView {
   promptVersion: number;
   modelDigest: string | null;
   error: string | null;
+  failureOutput: string | null;
+  generationConfig: Record<string, unknown> | null;
   tokenUsage: OllamaUsage | null;
   timings: AnalyzeTimings | null;
   retries: number | null;

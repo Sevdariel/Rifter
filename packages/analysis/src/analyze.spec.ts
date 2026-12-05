@@ -123,6 +123,36 @@ describe('analyzeMatch', () => {
     expect((generate.mock.calls[1]![0] as { prompt: string }).prompt).toContain('not valid JSON');
   });
 
+  it('attaches a truncated output sample to the final validation failure', async () => {
+    const big = 'h'.repeat(2000) + 'M'.repeat(2000) + 't'.repeat(2000);
+    const generate = vi.fn(async () => ({
+      text: big,
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    }));
+    const err = await analyzeMatch(
+      { match, locale: 'en' },
+      { template, modelDigest: 'd', generate, maxRetries: 0 },
+    ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AnalysisError);
+    const sample = (err as InstanceType<typeof AnalysisError>).outputSample ?? '';
+    expect(sample.startsWith('h'.repeat(1500))).toBe(true);
+    expect(sample.endsWith('t'.repeat(1500))).toBe(true);
+    expect(sample).toContain('chars omitted');
+    expect(sample.length).toBeLessThan(big.length);
+  });
+
+  it('keeps short outputs unmodified in the sample', async () => {
+    const generate = vi.fn(async () => ({
+      text: 'short garbage',
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    }));
+    const err = await analyzeMatch(
+      { match, locale: 'en' },
+      { template, modelDigest: 'd', generate, maxRetries: 0 },
+    ).catch((e: unknown) => e);
+    expect((err as InstanceType<typeof AnalysisError>).outputSample).toBe('short garbage');
+  });
+
   it('respects maxRetries: 0', async () => {
     const generate = vi.fn(async () => ({
       text: 'x',

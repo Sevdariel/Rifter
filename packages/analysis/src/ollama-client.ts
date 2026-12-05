@@ -13,10 +13,18 @@ export type AnalysisStage = 'budget' | 'ollama' | 'output' | 'pipeline';
 /** Typed pipeline failure carrying the stage that produced it. */
 export class AnalysisError extends Error {
   readonly stage: AnalysisStage;
-  constructor(stage: AnalysisStage, message: string, options?: { cause?: unknown }) {
+  /**
+   * Truncated raw model output of the final failed attempt, when the failure
+   * is output-stage. Observability-only: lets operators distinguish truncation,
+   * degeneration, and schema drift on `analysis_jobs` without rerunning the
+   * pipeline.
+   */
+  readonly outputSample?: string;
+  constructor(stage: AnalysisStage, message: string, options?: { cause?: unknown; outputSample?: string }) {
     super(message, options);
     this.name = 'AnalysisError';
     this.stage = stage;
+    this.outputSample = options?.outputSample;
   }
 }
 
