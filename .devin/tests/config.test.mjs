@@ -172,6 +172,27 @@ test('rules declare triggers and the compliance rule is always on', () => {
   }
 });
 
+test('core rules pin measure-before-randomness and branch-interlock docker discipline', () => {
+  const core = read('.devin/rules/core.md');
+  for (const requirement of [
+    'Never diagnose a reproducible failure as randomness or flakiness',
+    'never a diagnosis',
+    'map which branch owns each runtime-critical file',
+    'interlock at runtime',
+  ]) {
+    assert.ok(core.includes(requirement), `core.md: ${requirement}`);
+  }
+  const envWin = read('.devin/references/env-windows.md');
+  for (const requirement of [
+    'npx.cmd',
+    'null-coalescing',
+    'script file',
+    'crashlooping container still prints',
+  ]) {
+    assert.ok(envWin.includes(requirement), `env-windows.md: ${requirement}`);
+  }
+});
+
 test('legacy workflows link to their canonical skills', () => {
   for (const name of ['feature', 'bugfix', 'deploy']) {
     const path = `.devin/workflows/${name}.md`;
