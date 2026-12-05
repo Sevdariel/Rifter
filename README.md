@@ -4,7 +4,9 @@ AI coaching for League of Legends. Rifter analyzes your own games and produces a
 
 ## Status
 
-Bootstrapping. The repository scaffold is in progress; see `docs/roadmap.md` for the MVP plan and backlog.
+Local pipeline working end to end: match sync from Riot, queued LLM analysis via Ollama,
+persisted coaching reports, and a dev-only web harness to drive them. See `docs/roadmap.md`
+for the MVP plan and backlog.
 
 ## Architecture
 
@@ -30,22 +32,75 @@ The LLM runs locally via Ollama on the player's machine — loaded after the gam
 
 ## Quickstart
 
+### Prerequisites
+
+- Node.js per `.nvmrc`, pnpm pinned via the `packageManager` field (`npm i -g pnpm@<pin>` — Node 26 has no corepack)
+- Docker Desktop running (Postgres)
+- Ollama installed and running on the host (`ollama serve` — the API detects it and pulls the selected model automatically on first analysis; the first pull is a multi-GB download)
+- A Riot **development API key** from <https://developer.riotgames.com> (expires every 24 h)
+
+### 1. Configure the API
+
 ```bash
-pnpm install               # workspace install (Node per .nvmrc, pnpm via packageManager pin)
-pnpm -C apps/api start:dev # API dev server on :3000 (/health)
-pnpm -C apps/web start     # web dev server on :4200
-docker compose up          # full stack: db + api + web
-docker compose -f docker-compose.backend.yml up   # backend only, for frontend work
-docker compose --profile observability up          # adds Loki/Grafana/Prometheus/Alloy (docs/observability.md)
-pnpm --filter @rifter/api db:migrate    # apply DB migrations (explicit step)
-pnpm --filter @rifter/api test          # API unit + e2e tests, no Docker needed
-pnpm --filter @rifter/api test:int      # API integration tests (needs Docker)
-pnpm verify:ci                          # full CI-parity run: install, build, test, config tests, compose, lint, format
+cp apps/api/.env.example apps/api/.env
 ```
 
-Valid once the scaffold lands (M0). A Riot development API key goes in `apps/api/.env` — never committed.
+Fill in `apps/api/.env` (never committed):
 
-The web app serves a dev harness at `/dev` (sync, analyze, view reports — `docs/dev-harness.md`). It needs `apps/web/public/config.local.json` (gitignored) with `apiToken` matching `API_AUTH_TOKEN` in `apps/api/.env`.
+- `API_AUTH_TOKEN` — shared bearer for the dev harness. Generate:
+  `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+- `RIOT_API_KEY` — the Riot development key.
+- `DEV_PUUID` — **your own Riot PUUID**. There is no sign-in yet (RSO comes
+  later); in development every authenticated API request is resolved to this
+  one identity — the API treats _you_ as this player, and match sync fetches
+  this player's history. Get your PUUID with the account-v1 endpoint:
+  `curl "https://europe.api.riotgames.com/riot/account/v1/accounts/by-riot-id/<gameName>/<tagLine>?api_key=<RIOT_API_KEY>"`
+
+### 2. Database
+
+```bash
+docker compose -f docker-compose.backend.yml up -d db   # Postgres on 127.0.0.1:5432
+pnpm install
+pnpm --filter @rifter/api db:migrate                    # apply migrations (explicit step)
+```
+
+### 3. API
+
+```bash
+pnpm -C apps/api start:dev    # http://127.0.0.1:3000/health
+```
+
+### 4. Web dev harness
+
+```bash
+cp apps/web/public/config.json apps/web/public/config.local.json
+```
+
+Set `apiToken` in `config.local.json` (gitignored) to the same value as
+`API_AUTH_TOKEN` in `apps/api/.env`, then:
+
+```bash
+pnpm -C apps/web start    # http://localhost:4200/dev/matches
+```
+
+### 5. Use it
+
+On `/dev/matches`: **Sync recent 5** fetches your latest matches from Riot,
+**Analyze** enqueues a local LLM analysis (first run pulls the model into
+Ollama — watch progress in the API logs), and the **Report** link opens the
+generated coaching report. Details: `docs/dev-harness.md`.
+
+### Full stack in Docker / tests
+
+```bash
+docker compose -f docker-compose.backend.yml up   # db + api in containers
+docker compose up                                  # full stack: db + api + web
+docker compose --profile observability up          # adds Loki/Grafana/Prometheus/Alloy (docs/observability.md)
+pnpm --filter @rifter/api test                     # API unit + e2e tests, no Docker needed
+pnpm --filter @rifter/api test:int                 # API integration tests (needs Docker)
+pnpm -C apps/web test                              # web unit tests
+pnpm verify:ci                                     # full CI-parity run: install, build, test, config tests, compose, lint, format
+```
 
 ## Documentation
 
