@@ -18,4 +18,6 @@ RUN pnpm -C apps/web build
 FROM nginx:1.29-alpine
 COPY --from=build /app/apps/web/dist/web/browser /usr/share/nginx/html
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY apps/web/docker/40-write-config.sh /docker-entrypoint.d/40-write-config.sh
+RUN chmod +x /docker-entrypoint.d/40-write-config.sh
 EXPOSE 80
