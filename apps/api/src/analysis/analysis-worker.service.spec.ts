@@ -41,6 +41,8 @@ function jobRow(overrides: Partial<AnalysisJobRow> = {}): AnalysisJobRow {
     tokenUsage: null,
     timings: null,
     retries: null,
+    failureOutput: null,
+    generationConfig: null,
     attempts: 1,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     claimedAt: new Date("2026-01-01T00:01:00Z"),
@@ -69,7 +71,14 @@ function makeWorker(opts: {
   const ollama: Partial<OllamaService> = {
     detect: vi.fn().mockResolvedValue(true),
     resolveModel: vi.fn().mockResolvedValue({ name: "qwen3.5:9b", digest: "sha256:aa", pinned: true }),
-    clientConfig: vi.fn().mockReturnValue({ baseUrl: "http://localhost:11434", model: "qwen3.5:9b" }),
+    clientConfig: vi.fn().mockReturnValue({
+      baseUrl: "http://localhost:11434",
+      model: "qwen3.5:9b",
+      fetchImpl: vi.fn(),
+      // Sentinel for the capture-exclusion regression: an unknown key must
+      // never persist, even when a future config type grows one.
+      ...({ leakSentinel: "must-not-persist" } as object),
+    }),
     ...opts.ollama,
   };
   const matches: Partial<MatchesService> = {
@@ -157,9 +166,20 @@ describe("AnalysisWorkerService", () => {
         generationConfig: expect.objectContaining({ model: "qwen3.5:9b" }),
       }),
     );
+    // Exact resolved-config capture: production clientConfig carries no
+    // decoding knobs (only baseUrl/model/timeoutMs/think/fetchImpl) — the
+    // defaults must materialize in the capture, and baseUrl/fetchImpl must
+    // never persist.
     const capture = markFailed.mock.calls[0]?.[2] as { generationConfig: Record<string, unknown> };
-    expect(capture.generationConfig.baseUrl).toBeUndefined();
-    expect(capture.generationConfig.fetchImpl).toBeUndefined();
+    expect(capture.generationConfig).toEqual({
+      model: "qwen3.5:9b",
+      temperature: 0,
+      numPredict: 4096,
+      numCtx: 24_576,
+      maxPromptChars: 32_000,
+      timeoutMs: 120_000,
+      think: false,
+    });
   });
 
   it("passes an undefined-output capture for non-analysis errors", async () => {

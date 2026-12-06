@@ -26,10 +26,10 @@ LLM pipeline.
   so `NO ACTION` never fires; a future match-retention feature must handle
   referencing jobs first.
 - Captured per run: `prompt`, `report` (JSONB, validated contract), `error`,
-  plus failure observability (#98): `failureOutput` (truncated raw model output of the
-  final failed attempt) and `generationConfig` (effective generation parameters) —
-  both written only on failure, null otherwise
-  `tokenUsage`, `timings`, `retries`, `modelDigest`.
+  `tokenUsage`, `timings`, `retries`, `modelDigest` — plus failure
+  observability (#98): `failureOutput` (truncated raw model output of the
+  final failed attempt) and `generationConfig` (resolved effective generation
+  parameters), both written only on failure and null otherwise.
 
 ## API surface
 
@@ -46,5 +46,6 @@ module in #20 — see `docs/analysis-worker.md`.
   `SKIP LOCKED` is the claim mechanism — do not add an in-memory queue.
 - In-memory state is intentionally limited to the last-sweep timestamp;
   restarting the API only delays a sweep, never loses a job.
-- Migration: `drizzle/0001_even_wallflower.sql` (enum + table + FK + dedupe
-  unique + claim/finished indexes).
+- Migrations: `drizzle/0001_even_wallflower.sql` (enum + table + FK + dedupe
+  unique + claim/finished indexes), `drizzle/0003_failure-capture.sql`
+  (failure-capture columns).

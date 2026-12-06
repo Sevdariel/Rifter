@@ -5,6 +5,7 @@ import {
   AnalysisError,
   analyzeMatch,
   ollamaGenerateJson,
+  resolveOllamaConfig,
   PROMPT_VERSION,
   REPORT_CONTRACT_VERSION,
   type ReportLocale,
@@ -115,9 +116,17 @@ export class AnalysisWorkerService implements OnModuleInit, OnApplicationShutdow
       const match = await this.matchesService.getNormalized(job.puuid, job.matchId);
       const model = await this.ollamaService.resolveModel();
       const clientConfig = this.ollamaService.clientConfig(model.name);
-      generationConfig = { ...clientConfig } as Record<string, unknown>;
-      delete generationConfig.baseUrl;
-      delete generationConfig.fetchImpl;
+      // Allowlisted capture: only decoding-relevant knobs are recorded — a
+      // denylist would silently persist future sensitive or irrelevant keys.
+      // Capture the RESOLVED config, not the raw input: decoding defaults
+      // materialize inside the client, so the raw input would omit the very
+      // knobs (numCtx, numPredict, ...) needed to reproduce a failure.
+      const resolvedConfig = resolveOllamaConfig(clientConfig);
+      generationConfig = Object.fromEntries(
+        (["model", "temperature", "numPredict", "numCtx", "maxPromptChars", "timeoutMs", "think"] as const).map(
+          (key) => [key, resolvedConfig[key]],
+        ),
+      );
       const locale: ReportLocale = this.configService.get("ANALYSIS_LOCALE", { infer: true });
       const modelDigest = model.digest ?? "unknown";
       const result = await analyzeMatch(

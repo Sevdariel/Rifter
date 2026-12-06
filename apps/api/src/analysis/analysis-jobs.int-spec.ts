@@ -121,6 +121,65 @@ describe("analysis jobs integration (testcontainers)", () => {
     expect(reclaimed?.attempts).toBe(2);
   });
 
+  it("clears failure capture when the job requeues and stays null after success", async () => {
+    const enqueued = await service.enqueue({ ...enqueueInput, promptVersion: 10 });
+    await service.claim();
+    await service.markFailed(enqueued.job.id, "validation failed", {
+      failureOutput: "stale output",
+      generationConfig: { model: "m" },
+    });
+
+    // The capture is dirty before requeue — otherwise the clear assertions
+    // below would pass vacuously.
+    const dirty = await service.getForPuuid(PUUID, enqueued.job.id);
+    expect(dirty?.failureOutput).toBe("stale output");
+    expect(dirty?.generationConfig).toEqual({ model: "m" });
+
+    // Requeue updates the SAME row (dedupe key) — created=false, same id.
+    const requeued = await service.enqueue({ ...enqueueInput, promptVersion: 10 });
+    expect(requeued.created).toBe(false);
+    expect(requeued.job.id).toBe(enqueued.job.id);
+    expect(requeued.job.status).toBe("queued");
+    expect(requeued.job.failureOutput).toBeNull();
+    expect(requeued.job.generationConfig).toBeNull();
+
+    await service.claim();
+    const succeeded = await service.markSucceeded(requeued.job.id, {
+      report: reportStub,
+      prompt: "p",
+      modelDigest: "d",
+      tokenUsage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+      timings: { metricsMs: 1, momentsMs: 1, promptMs: 1, llmMs: 1, validationMs: 1, totalMs: 5 },
+      retries: 0,
+    });
+    expect(succeeded.failureOutput).toBeNull();
+    expect(succeeded.generationConfig).toBeNull();
+  });
+
+  it("clears failure capture in markSucceeded even on an externally dirtied row", async () => {
+    // No public transition can dirty a running row — capture is written only
+    // at terminal failure — so dirty it directly to pin the defensive clear.
+    const enqueued = await service.enqueue({ ...enqueueInput, promptVersion: 11 });
+    await service.claim();
+    await databaseHandle.db.execute(sql`
+      UPDATE analysis_jobs
+      SET failure_output = 'injected', generation_config = '{"injected": true}'::jsonb
+      WHERE id = ${enqueued.job.id}
+    `);
+    const dirtied = await service.getForPuuid(PUUID, enqueued.job.id);
+    expect(dirtied?.failureOutput).toBe("injected");
+    const succeeded = await service.markSucceeded(enqueued.job.id, {
+      report: reportStub,
+      prompt: "p",
+      modelDigest: "d",
+      tokenUsage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+      timings: { metricsMs: 1, momentsMs: 1, promptMs: 1, llmMs: 1, validationMs: 1, totalMs: 5 },
+      retries: 0,
+    });
+    expect(succeeded?.failureOutput).toBeNull();
+    expect(succeeded?.generationConfig).toBeNull();
+  });
+
   it("persists failure capture columns on markFailed", async () => {
     const enqueued = await service.enqueue({ ...enqueueInput, promptVersion: 9 });
     await service.claim();
