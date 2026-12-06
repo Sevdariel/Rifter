@@ -1,4 +1,4 @@
-# <Component name> usage rules
+# `<Component name>` usage rules
 
 Copy this template to `docs/design/components/<component-name>.md` before implementing a design-system element, and keep the document current when the element changes. Fill every section. If a section does not apply, write `Not applicable` and the reason; do not delete the section.
 
