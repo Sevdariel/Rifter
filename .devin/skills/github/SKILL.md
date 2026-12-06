@@ -92,7 +92,7 @@ Bulk status updates (more than ~5 items): a sequential `gh` loop exceeds the 30 
 ## Boundaries
 
 - Never print, paste, or commit tokens (`gh auth token` output is off-limits for logs, issues, files, and chat).
-- Pushing follows the session-branch policy in `.devin/rules/core.md` — remote created at branch creation, one push of the whole branch at task completion, never per-commit. Never push to `Develop`/`master` and never merge — merging is the user's call.
+- Pushing follows the session-branch policy in `.devin/rules/core.md` — remote created at branch creation, one push of the whole branch at task completion subject to the required gates, never per-commit. Never push to `Develop`/`master` and never merge — merging is the user's call.
 - Run only the operations listed in this skill. Any other `gh`/MCP call — deletes, releases, repo settings, secrets, PR create/merge — requires explicit user instruction first.
 - Issues and comments are externally visible (the repo may be public): keep them factual, English, and free of secrets, keys, and personal game data.
 - Do not interpolate untrusted or external text into quoted `-t`/`-b` arguments; use `execFileSync`-style argv or `--body-file` for content that did not come from you.

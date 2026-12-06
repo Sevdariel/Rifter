@@ -172,6 +172,44 @@ test('rules declare triggers and the compliance rule is always on', () => {
   }
 });
 
+test('core rules pin gate-status reporting, review freeze, and branch serialization', () => {
+  const core = read('.devin/rules/core.md');
+  for (const requirement of [
+    'one line per required gate in the form `gates: <name> <verdict>`',
+    'GATES OPEN — DO NOT MERGE',
+    'user-accepted `ACCEPTED_RISK`',
+    'worktree stays frozen',
+    'no edits to files under review',
+    'immutable patch file of the change-set',
+    'Patch-file reviews impose no freeze',
+    'Fixes for review findings land after the verdict',
+    'One implementation branch at a time',
+    'including fixes for review findings',
+    'patch-file delivery',
+  ]) {
+    assert.ok(core.includes(requirement), `core.md: ${requirement}`);
+  }
+  const branching = read('docs/agent-branching.md');
+  for (const requirement of [
+    'one line per required gate in the form `gates: <name> <verdict>`',
+    'GATES OPEN — DO NOT MERGE',
+    'user-accepted `ACCEPTED_RISK`',
+    'worktree stays frozen',
+    'no edits to files under review',
+    'immutable patch file of the change-set',
+    'Patch-file reviews impose no freeze',
+    'Fixes for review findings land after the verdict',
+    'One implementation branch at a time',
+    'including fixes for review findings',
+    'patch-file delivery',
+  ]) {
+    assert.ok(branching.includes(requirement), `agent-branching.md: ${requirement}`);
+  }
+  assert.ok(read('AGENTS.md').includes('subject to the required gates'), 'AGENTS.md gate precondition');
+  assert.ok(read('.devin/skills/github/SKILL.md').includes('subject to the required gates'), 'github skill gate precondition');
+  assert.ok(read('.devin/skills/orchestrate/SKILL.md').includes('subject to the required gates'), 'orchestrate gate precondition');
+});
+
 test('core rules pin measure-before-randomness and branch-interlock docker discipline', () => {
   const core = read('.devin/rules/core.md');
   for (const requirement of [
