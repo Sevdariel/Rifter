@@ -8,6 +8,7 @@ import type { AnalysisJobView } from '../../../analysis/models/analysis-api.mode
 import { MatchesApi } from '../../../matches/api/matches-api';
 import { ReportsApi } from '../../../reports/api/reports-api';
 import { POLL_MS, SYNC_RECENT_COUNT } from '../consts/match-list.const';
+import { httpErrorMessage } from '../../helpers/http-error-message';
 import type { MatchRow } from '../models/match-list.model';
 import { MatchListStore } from '../stores/match-list.store';
 
@@ -60,7 +61,7 @@ export class MatchListFacade {
       tap((result) => this.store.update(result)),
       map(() => undefined),
       catchError((error: unknown) => {
-        this.store.update({ error: this.errorMessage(error) });
+        this.store.update({ error: httpErrorMessage(error) });
         return of(undefined);
       }),
     );
@@ -150,7 +151,7 @@ export class MatchListFacade {
       .pipe(
         take(1),
         catchError((error: unknown) => {
-          this.store.update({ error: this.errorMessage(error) });
+          this.store.update({ error: httpErrorMessage(error) });
           return of(null);
         }),
         // Keep a just-set action error visible — the reload must not wipe it.
@@ -166,9 +167,5 @@ export class MatchListFacade {
       .jobs()
       .some((job) => job.status === 'queued' || job.status === 'running');
     return syncRunning || jobsActive;
-  }
-
-  private errorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
   }
 }

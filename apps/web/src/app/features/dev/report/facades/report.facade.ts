@@ -4,6 +4,7 @@ import { catchError, map, tap } from 'rxjs/operators';
 
 import { ReportsApi } from '../../../reports/api/reports-api';
 import { ReportStore } from '../stores/report.store';
+import { httpErrorMessage } from '../../helpers/http-error-message';
 
 /** Orchestrates report-detail data: API calls and store updates. The view reads the store. */
 @Service()
@@ -21,7 +22,7 @@ export class ReportFacade {
       tap((detail) => this.store.update({ detail })),
       map(() => undefined),
       catchError((error: unknown) => {
-        this.store.update({ error: error instanceof Error ? error.message : String(error) });
+        this.store.update({ error: httpErrorMessage(error) });
         return of(undefined);
       }),
     );
