@@ -63,10 +63,7 @@
       "compositePrimaryKeys": {
         "matches_puuid_match_id_pk": {
           "name": "matches_puuid_match_id_pk",
-          "columns": [
-            "puuid",
-            "match_id"
-          ]
+          "columns": ["puuid", "match_id"]
         }
       },
       "uniqueConstraints": {},
@@ -274,14 +271,8 @@
           "name": "analysis_jobs_puuid_match_id_matches_puuid_match_id_fk",
           "tableFrom": "analysis_jobs",
           "tableTo": "matches",
-          "columnsFrom": [
-            "puuid",
-            "match_id"
-          ],
-          "columnsTo": [
-            "puuid",
-            "match_id"
-          ],
+          "columnsFrom": ["puuid", "match_id"],
+          "columnsTo": ["puuid", "match_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -423,14 +414,8 @@
           "name": "reports_puuid_match_id_matches_puuid_match_id_fk",
           "tableFrom": "reports",
           "tableTo": "matches",
-          "columnsFrom": [
-            "puuid",
-            "match_id"
-          ],
-          "columnsTo": [
-            "puuid",
-            "match_id"
-          ],
+          "columnsFrom": ["puuid", "match_id"],
+          "columnsTo": ["puuid", "match_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -446,28 +431,17 @@
     "public.analysis_job_status": {
       "name": "analysis_job_status",
       "schema": "public",
-      "values": [
-        "queued",
-        "running",
-        "succeeded",
-        "failed"
-      ]
+      "values": ["queued", "running", "succeeded", "failed"]
     },
     "public.data_tier": {
       "name": "data_tier",
       "schema": "public",
-      "values": [
-        "basic",
-        "full"
-      ]
+      "values": ["basic", "full"]
     },
     "public.report_locale": {
       "name": "report_locale",
       "schema": "public",
-      "values": [
-        "pl",
-        "en"
-      ]
+      "values": ["pl", "en"]
     }
   },
   "schemas": {},
