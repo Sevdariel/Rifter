@@ -52,7 +52,14 @@ export class AnalysisJobsRepository {
       // the SELECT above and this UPDATE must not be clobbered.
       const [requeued] = await db
         .update(analysisJobs)
-        .set({ status: "queued", error: null, claimedAt: null, finishedAt: null })
+        .set({
+          status: "queued",
+          error: null,
+          failureOutput: null,
+          generationConfig: null,
+          claimedAt: null,
+          finishedAt: null,
+        })
         .where(and(eq(analysisJobs.id, existing.id), eq(analysisJobs.status, "failed")))
         .returning();
       if (requeued) {
@@ -118,7 +125,7 @@ export class AnalysisJobsRepository {
     const db = requireDb(this.databaseHandle);
     const rows = await db
       .update(analysisJobs)
-      .set({ ...patch, status: "succeeded", finishedAt: new Date() })
+      .set({ ...patch, status: "succeeded", finishedAt: new Date(), failureOutput: null, generationConfig: null })
       // Completing a queued/terminal row masks caller bugs — only running rows transition.
       .where(and(eq(analysisJobs.id, id), eq(analysisJobs.status, "running")))
       .returning();
