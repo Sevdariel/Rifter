@@ -34,7 +34,7 @@ Vertical slices under `src/`: a slice owns its controller, service, DTOs, table-
 
 ## Configuration
 
-All config is env-driven and zod-validated at boot (`apps/api/.env.example` is the reference). Notables: `API_AUTH_TOKEN` (required), `DEV_PUUID`, `DATABASE_URL`, `RIOT_API_KEY`, `RIOT_REGIONAL_ROUTE`/`RIOT_PLATFORM_ROUTE`, `CORS_ORIGINS`, `OLLAMA_BASE_URL` (loopback-only enforced), `OLLAMA_MODEL`, `OLLAMA_FREE_VRAM_MB`, `OLLAMA_THINK`, `ANALYSIS_LOCALE`, `ANALYSIS_WORKER_ENABLED`, `ANALYSIS_WORKER_POLL_MS`, `JOB_RETENTION_DAYS`, `SENTRY_DSN` (optional).
+All config is env-driven and zod-validated at boot (`apps/api/.env.example` is the reference). Notables: `API_AUTH_TOKEN` (required), `DEV_PUUID`, `DATABASE_URL`, `RIOT_API_KEY`, `RIOT_REGIONAL_ROUTE`/`RIOT_PLATFORM_ROUTE`, `CORS_ORIGINS`, `OLLAMA_BASE_URL` (loopback or Docker host-gateway enforced), `OLLAMA_MODEL`, `OLLAMA_FREE_VRAM_MB`, `OLLAMA_THINK`, `ANALYSIS_LOCALE`, `ANALYSIS_WORKER_ENABLED`, `ANALYSIS_WORKER_POLL_MS`, `JOB_RETENTION_DAYS`, `SENTRY_DSN` (optional).
 
 ## Edge cases
 

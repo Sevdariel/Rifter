@@ -35,12 +35,33 @@ describe("validateEnv", () => {
   });
 
   it("enforces a loopback OLLAMA_BASE_URL", () => {
-    for (const url of ["http://127.0.0.1:11434", "http://[::1]:11434", "http://localhost:11434"]) {
+    for (const url of [
+      "http://127.0.0.1:11434",
+      "http://[::1]:11434",
+      "http://localhost:11434",
+      "http://host.docker.internal:11434",
+    ]) {
       expect(validateEnv({ ...BASE, OLLAMA_BASE_URL: url }).OLLAMA_BASE_URL).toBe(url);
     }
     for (const url of ["http://192.168.1.10:11434", "https://ollama.example.com", "http://0.0.0.0:11434"]) {
       expect(() => validateEnv({ ...BASE, OLLAMA_BASE_URL: url })).toThrow();
     }
+  });
+
+  it("treats empty optional Ollama overrides as unset", () => {
+    const env = validateEnv({ ...BASE, OLLAMA_MODEL: "", OLLAMA_FREE_VRAM_MB: "" });
+    expect(env.OLLAMA_MODEL).toBeUndefined();
+    expect(env.OLLAMA_FREE_VRAM_MB).toBeUndefined();
+    const forced = validateEnv({ ...BASE, OLLAMA_MODEL: "qwen3.5:4b", OLLAMA_FREE_VRAM_MB: "8192" });
+    expect(forced.OLLAMA_MODEL).toBe("qwen3.5:4b");
+    expect(forced.OLLAMA_FREE_VRAM_MB).toBe(8192);
+  });
+
+  it("treats empty OLLAMA_THINK as unset and parses explicit values", () => {
+    expect(validateEnv({ ...BASE, OLLAMA_THINK: "" }).OLLAMA_THINK).toBe(false);
+    expect(validateEnv({ ...BASE }).OLLAMA_THINK).toBe(false);
+    expect(validateEnv({ ...BASE, OLLAMA_THINK: "true" }).OLLAMA_THINK).toBe(true);
+    expect(() => validateEnv({ ...BASE, OLLAMA_THINK: "yes" })).toThrow();
   });
 
   it("rejects Riot route values that would redirect the request host", () => {

@@ -17,6 +17,22 @@ services:
       timeout: 3s
       retries: 12
 
+  # One-shot schema setup: applies drizzle migrations and exits. Runs from the
+  # api Dockerfile's build stage, which carries the dev dependency drizzle-kit;
+  # layers are shared with the api image build, so the extra target is cache-
+  # cheap. Re-runs on every `up` are a no-op when nothing is pending.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    command: pnpm -C apps/api db:migrate
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-rifter}:${POSTGRES_PASSWORD:-rifter}@db:5432/${POSTGRES_DB:-rifter}
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     build:
       context: .
@@ -34,12 +50,45 @@ services:
       RIOT_API_KEY: ${RIOT_API_KEY:-}
       RIOT_REGIONAL_ROUTE: ${RIOT_REGIONAL_ROUTE:-europe}
       RIOT_PLATFORM_ROUTE: ${RIOT_PLATFORM_ROUTE:-euw1}
+      # Ollama stays on the host for GPU access; the container reaches it
+      # through the Docker Desktop host gateway, not loopback.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # Optional analysis knobs passthrough (empty means unset — the API's
+      # env validation drops empty strings before coercion).
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_FREE_VRAM_MB: ${OLLAMA_FREE_VRAM_MB:-}
+      OLLAMA_THINK: ${OLLAMA_THINK:-}
+    # host-gateway is a no-op on Docker Desktop (which resolves
+    # host.docker.internal natively) and covers other engines.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     # Loopback-only publish: the API stays unreachable from LAN.
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # Opt-in test harness in Docker: `--profile web` adds it to the stack.
+  # Default stays db+api so host `pnpm -C apps/web start` keeps port 4200.
+  web:
+    profiles: [web]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      # Written into the served config.json by the image entrypoint —
+      # the harness authenticates to the API with the same dev token.
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-rifter-dev-token}
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:3000}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    depends_on:
+      - api
+    # Loopback-only publish, same as the API.
+    ports:
+      - '127.0.0.1:4200:80'
 
   # Local observability stack: `docker compose -f docker-compose.backend.yml
   # --profile observability up`. See docker-compose.yml / docs/observability.md.

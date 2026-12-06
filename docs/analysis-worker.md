@@ -46,8 +46,15 @@ the stale-claim sweep (see `docs/analysis-jobs.md`).
 
 ## Ollama lifecycle (`src/ollama/`)
 
-- **Loopback only** — `OLLAMA_BASE_URL` rejects non-local hosts at env
-  validation.
+- **Local only** — `OLLAMA_BASE_URL` rejects non-local hosts at env
+  validation. `host.docker.internal` is allowed alongside loopback: it is
+  the Docker Desktop gateway back onto the host machine, the same trust
+  boundary, and it is how a containerized API reaches the host Ollama. The
+  compose files default the container to it; host dev keeps `localhost`.
+- **Container caveats** — inside Docker there is no `nvidia-smi`, so the
+  VRAM probe fails and tier selection degrades to the lowest manifest tier
+  unless `OLLAMA_FREE_VRAM_MB` is set. The first analysis job triggers the
+  model pull (multi-GB, 30 min budget) — later jobs reuse it.
 - **Model selection per job** — free VRAM is probed _at inference time_
   (`nvidia-smi`); `selectModelTier` picks the best manifest tier it can
   serve. `OLLAMA_MODEL` forces a tag (unpinned, `pinned:false`);
@@ -64,15 +71,15 @@ the stale-claim sweep (see `docs/analysis-jobs.md`).
 
 ## Configuration
 
-| Env                       | Default                  | Purpose                                  |
-| ------------------------- | ------------------------ | ---------------------------------------- |
-| `OLLAMA_BASE_URL`         | `http://localhost:11434` | Ollama endpoint (loopback enforced)      |
-| `OLLAMA_MODEL`            | unset                    | Force model tag, skip tier selection     |
-| `OLLAMA_FREE_VRAM_MB`     | unset                    | Force free VRAM (MiB) for tier selection |
-| `OLLAMA_THINK`            | `false`                  | Chain-of-thought capture for debug runs  |
-| `ANALYSIS_LOCALE`         | `pl`                     | Report language (`pl`/`en`)              |
-| `ANALYSIS_WORKER_ENABLED` | `true`                   | `false` runs the API without the worker  |
-| `ANALYSIS_WORKER_POLL_MS` | `5000`                   | Idle poll interval (min 1000)            |
+| Env                       | Default                                                                        | Purpose                                  |
+| ------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| `OLLAMA_BASE_URL`         | `http://localhost:11434` (host), `http://host.docker.internal:11434` (compose) | Ollama endpoint (local-only enforced)    |
+| `OLLAMA_MODEL`            | unset                                                                          | Force model tag, skip tier selection     |
+| `OLLAMA_FREE_VRAM_MB`     | unset                                                                          | Force free VRAM (MiB) for tier selection |
+| `OLLAMA_THINK`            | `false`                                                                        | Chain-of-thought capture for debug runs  |
+| `ANALYSIS_LOCALE`         | `pl`                                                                           | Report language (`pl`/`en`)              |
+| `ANALYSIS_WORKER_ENABLED` | `true`                                                                         | `false` runs the API without the worker  |
+| `ANALYSIS_WORKER_POLL_MS` | `5000`                                                                         | Idle poll interval (min 1000)            |
 
 The prompt template resolves through the `@rifter/analysis` exports map
 (`prompts/v${PROMPT_VERSION}.md`) — a prompt change is a version bump plus a
@@ -87,8 +94,12 @@ new template file in the package.
   every job.
 - Shutdown never loses a job: an in-flight claim either completes or is
   re-queued by the 1-hour stale sweep on next boot.
-- `docker-compose` api has no Ollama reachability guarantee — run Ollama on
-  the host and keep `OLLAMA_BASE_URL` at loopback for local dev.
+- Ollama runs on the host either way. Host dev keeps `OLLAMA_BASE_URL` at
+  the `localhost` default; the compose API must keep the
+  `host.docker.internal` default — overriding it back to loopback in the
+  root `.env` reproduces the container-loopback failure. `OLLAMA_MODEL`,
+  `OLLAMA_FREE_VRAM_MB`, and `OLLAMA_THINK` pass through from the root
+  `.env` (or shell) into the container when set.
 - **Stale reuse limitation** (accepted, dev single-user): the dedupe key has
   no locale or model axis, so a succeeded report is reused across
   `ANALYSIS_LOCALE` switches and model-tier changes. Regeneration needs a
