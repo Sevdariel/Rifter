@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AnalysisError, ollamaGenerateJson, ollamaModelDigest } from './ollama-client.js';
+import { resolveOllamaConfig, AnalysisError, ollamaGenerateJson, ollamaModelDigest } from './ollama-client.js';
 
 const RECORDED_RESPONSE = {
   model: 'qwen3.5:9b',
@@ -146,6 +146,48 @@ describe('ollamaGenerateJson', () => {
         { prompt: 'P', format: {} },
       ),
     ).rejects.toBeInstanceOf(AnalysisError);
+  });
+});
+
+describe('resolveOllamaConfig', () => {
+  it('materializes every default for a minimal production-shaped config', () => {
+    const resolved = resolveOllamaConfig({ baseUrl: 'http://x', model: 'm' });
+    expect(resolved).toEqual({
+      baseUrl: 'http://x',
+      model: 'm',
+      numPredict: 4096,
+      numCtx: 24_576,
+      maxPromptChars: 32_000,
+      temperature: 0,
+      timeoutMs: 120_000,
+      think: false,
+    });
+  });
+
+  it('strips explicit undefined values instead of erasing defaults', () => {
+    const resolved = resolveOllamaConfig({
+      baseUrl: 'http://x',
+      model: 'm',
+      temperature: undefined,
+      numPredict: undefined,
+      numCtx: undefined,
+    });
+    expect(resolved.temperature).toBe(0);
+    expect(resolved.numPredict).toBe(4096);
+    expect(resolved.numCtx).toBe(24_576);
+  });
+
+  it('honors explicit overrides including think true', () => {
+    const resolved = resolveOllamaConfig({
+      baseUrl: 'http://x',
+      model: 'm',
+      temperature: 0.3,
+      think: true,
+      numCtx: 8192,
+    });
+    expect(resolved.temperature).toBe(0.3);
+    expect(resolved.think).toBe(true);
+    expect(resolved.numCtx).toBe(8192);
   });
 });
 

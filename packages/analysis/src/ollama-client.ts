@@ -83,12 +83,37 @@ const DEFAULTS = {
   timeoutMs: 120_000,
 } as const;
 
+/**
+ * Effective generation config: every unset optional knob materialized to its
+ * default. Undefined-valued keys are stripped before merging so an explicit
+ * `undefined` can never erase a default — same nullish semantics for every
+ * knob. `think` resolves to false: thinking burns the output budget unless the
+ * operator opts in. Consumers capturing the config for observability must use
+ * this resolver — the raw input config does not show what the model ran with.
+ */
+export type ResolvedOllamaConfig = Omit<
+  OllamaClientConfig,
+  'numPredict' | 'numCtx' | 'maxPromptChars' | 'temperature' | 'timeoutMs' | 'think'
+> & {
+  numPredict: number;
+  numCtx: number;
+  maxPromptChars: number;
+  temperature: number;
+  timeoutMs: number;
+  think: boolean;
+};
+
+export function resolveOllamaConfig(config: OllamaClientConfig): ResolvedOllamaConfig {
+  const defined = Object.fromEntries(Object.entries(config).filter(([, value]) => value !== undefined));
+  return { ...DEFAULTS, ...defined, think: config.think ?? false } as ResolvedOllamaConfig;
+}
+
 /** Non-streaming structured generation against a local Ollama. */
 export async function ollamaGenerateJson(
   config: OllamaClientConfig,
   req: { prompt: string; format: Record<string, unknown> },
 ): Promise<OllamaGenerateResult> {
-  const cfg = { ...DEFAULTS, ...config, numCtx: config.numCtx ?? DEFAULTS.numCtx };
+  const cfg = resolveOllamaConfig(config);
   if (req.prompt.length > cfg.maxPromptChars) {
     throw new AnalysisError(
       'budget',
@@ -113,7 +138,7 @@ export async function ollamaGenerateJson(
         // Thinking models would burn the output budget on hidden reasoning
         // and emit no final answer; constrained decoding needs it off unless
         // the operator explicitly enables capture for a debug run.
-        think: cfg.think ?? false,
+        think: cfg.think,
         options: { temperature: cfg.temperature, num_predict: cfg.numPredict, num_ctx: cfg.numCtx },
       }),
     });

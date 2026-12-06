@@ -14,8 +14,9 @@ its report.
    normalizes cleanly), then enqueues `(puuid, matchId, contractVersion,
 promptVersion)`. Re-POSTing the same match+versions returns the existing
    job (`created: false`) — the dedupe unique key makes enqueue idempotent.
-   A `failed` job is _not_ terminal: re-POSTing resets it to `queued` (error
-   and timestamps cleared) so transient failures are retryable.
+   A `failed` job is _not_ terminal: re-POSTing resets it to `queued` (error,
+   failure capture, and timestamps cleared) so transient failures are
+   retryable.
 2. `GET /analysis/jobs` / `GET /analysis/jobs/:id` — puuid-scoped status
    polling. The view carries status, attempts, timings, token usage, and the
    model digest — never the captured prompt or report.
@@ -31,8 +32,15 @@ moment detection → prompt → constrained generate → schema validation with
 one correction retry) → `reports.upsert` (the player-facing row) →
 `markSucceeded` with the full capture (report, prompt, token usage,
 timings, retries, model digest). Failures land on
-`markFailed` with the error message; a crashed worker's job is re-queued by
-the stale-claim sweep (see `docs/analysis-jobs.md`).
+`markFailed` with the error message plus failure observability (#98):
+`failureOutput` (raw model output of the final failed attempt, truncated to
+4000 chars) and `generationConfig` — the RESOLVED effective generation
+parameters (model, temperature, numPredict, numCtx, maxPromptChars,
+timeoutMs, think) materialized by `resolveOllamaConfig`, never the raw input
+config, so a failure row shows the exact knobs the model ran with. Both
+fields are written only on failure and cleared on requeue/success. A crashed
+worker's job is re-queued by the stale-claim sweep (see
+`docs/analysis-jobs.md`).
 
 - **Version guard**: versions are stamped at enqueue; a job claimed after a
   `PROMPT_VERSION`/`REPORT_CONTRACT_VERSION` bump fails with

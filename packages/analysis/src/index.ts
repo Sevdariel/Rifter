@@ -71,8 +71,14 @@ export {
 } from './moment-detection.js';
 export type { MomentDetectionResult } from './moment-detection.js';
 
-export { ollamaGenerateJson, ollamaModelDigest, AnalysisError } from './ollama-client.js';
-export type { AnalysisStage, OllamaClientConfig, OllamaUsage, OllamaGenerateResult } from './ollama-client.js';
+export { ollamaGenerateJson, ollamaModelDigest, resolveOllamaConfig, AnalysisError } from './ollama-client.js';
+export type {
+  AnalysisStage,
+  OllamaClientConfig,
+  ResolvedOllamaConfig,
+  OllamaUsage,
+  OllamaGenerateResult,
+} from './ollama-client.js';
 
 export { analyzeMatch } from './analyze.js';
 export type { AnalyzeMatchDeps, AnalyzeMatchInput, AnalyzeTimings, AnalysisResult } from './analyze.js';
