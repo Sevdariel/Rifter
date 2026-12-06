@@ -38,6 +38,46 @@ describe('ollamaGenerateJson', () => {
     });
   });
 
+  it('sizes num_ctx to cover the prompt budget plus num_predict by default', async () => {
+    // Regression for https://github.com/Sevdariel/Rifter/issues/96: Ollama
+    // defaults num_ctx to 4096; long prompts then truncate the report mid-JSON
+    // and schema validation fails deterministically.
+    const f = fakeFetch(RECORDED_RESPONSE);
+    await ollamaGenerateJson(
+      { baseUrl: 'http://x', model: 'm', fetchImpl: f as unknown as typeof fetch },
+      { prompt: 'P', format: {} },
+    );
+    const [, req] = f.mock.calls[0]!;
+    const sent = JSON.parse((req as RequestInit).body as string);
+    const numCtx = sent.options.num_ctx as number;
+    // Worst case: 32000-char prompt budget at the measured ~2.64 chars/token
+    // (~12.1k tokens) plus the 4096-token output budget.
+    expect(numCtx).toBeGreaterThanOrEqual(Math.ceil(32_000 / 2.5) + 4096);
+  });
+
+  it('keeps the default when numCtx is explicitly undefined', async () => {
+    // Spread-merging an explicit undefined would otherwise erase the default.
+    const f = fakeFetch(RECORDED_RESPONSE);
+    await ollamaGenerateJson(
+      { baseUrl: 'http://x', model: 'm', fetchImpl: f as unknown as typeof fetch, numCtx: undefined },
+      { prompt: 'P', format: {} },
+    );
+    const [, req] = f.mock.calls[0]!;
+    const sent = JSON.parse((req as RequestInit).body as string);
+    expect(sent.options.num_ctx).toBe(24_576);
+  });
+
+  it('honors an explicit numCtx override', async () => {
+    const f = fakeFetch(RECORDED_RESPONSE);
+    await ollamaGenerateJson(
+      { baseUrl: 'http://x', model: 'm', fetchImpl: f as unknown as typeof fetch, numCtx: 8192 },
+      { prompt: 'P', format: {} },
+    );
+    const [, req] = f.mock.calls[0]!;
+    const sent = JSON.parse((req as RequestInit).body as string);
+    expect(sent.options.num_ctx).toBe(8192);
+  });
+
   it('maps usage counters from the response', async () => {
     const f = fakeFetch(RECORDED_RESPONSE);
     const result = await ollamaGenerateJson(

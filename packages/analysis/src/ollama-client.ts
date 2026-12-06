@@ -26,7 +26,17 @@ export interface OllamaClientConfig {
   model: string;
   /** Output token cap (per-analysis output budget ~4k). */
   numPredict?: number;
-  /** Approximate prompt budget in chars (~8k tokens at ~4 chars/token). */
+  /**
+   * Context window size (`num_ctx`). Ollama defaults it to 4096 regardless of
+   * model capability — a long prompt then leaves almost no room for the report
+   * and generation truncates mid-JSON (`done_reason: length`), which surfaces
+   * as a deterministic schema-validation failure. The default covers the
+   * worst-case prompt budget plus the output budget with slack: measured
+   * prompts tokenize at ~2.64 chars/token, so 32000 chars can reach ~12.1k
+   * tokens; +4096 output lands ~8k under the default.
+   */
+  numCtx?: number;
+  /** Prompt budget in chars; measured analysis prompts tokenize at ~2.64 chars/token. */
   maxPromptChars?: number;
   temperature?: number;
   timeoutMs?: number;
@@ -59,6 +69,7 @@ interface OllamaGenerateResponse {
 
 const DEFAULTS = {
   numPredict: 4096,
+  numCtx: 24_576,
   maxPromptChars: 32_000,
   temperature: 0,
   timeoutMs: 120_000,
@@ -69,7 +80,7 @@ export async function ollamaGenerateJson(
   config: OllamaClientConfig,
   req: { prompt: string; format: Record<string, unknown> },
 ): Promise<OllamaGenerateResult> {
-  const cfg = { ...DEFAULTS, ...config };
+  const cfg = { ...DEFAULTS, ...config, numCtx: config.numCtx ?? DEFAULTS.numCtx };
   if (req.prompt.length > cfg.maxPromptChars) {
     throw new AnalysisError(
       'budget',
@@ -95,7 +106,7 @@ export async function ollamaGenerateJson(
         // and emit no final answer; constrained decoding needs it off unless
         // the operator explicitly enables capture for a debug run.
         think: cfg.think ?? false,
-        options: { temperature: cfg.temperature, num_predict: cfg.numPredict },
+        options: { temperature: cfg.temperature, num_predict: cfg.numPredict, num_ctx: cfg.numCtx },
       }),
     });
     if (!res.ok) {
