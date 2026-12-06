@@ -15,6 +15,19 @@ Toolchain facts discovered on this machine (Windows 11, MSYS shell, nvm4w Node).
 - Never `>nul`/`2>nul` in the bash/MSYS shell — the cmd-ism creates a literal file named `nul` in cwd. Use `>/dev/null` or drop the redirect.
 - Installed package sources live under pnpm's virtual store: `node_modules/.pnpm/<name>@<ver>/node_modules/<name>/` — read `.d.ts` there instead of guessing paths.
 
+## Shell and runner traps
+
+- PowerShell execution policy blocks `npx.ps1`/`pnpm.ps1` shims — use the `.cmd` variants (`npx.cmd`, `pnpm.cmd`) or `cmd /c` wrapping when the bash shell is unavailable.
+- Windows PowerShell 5.1 has no null-coalescing operator (`??`). For a null-or-absent fallback use an explicit null test (`if ($null -eq $x)`); use `if (-not $x)` only when empty/falsy values should also fall back.
+- Inline nested quoting beyond two levels (bash inside powershell inside python) is unreliable — write a script file with the write tool or a heredoc-to-file and execute that instead of fighting escaping layers.
+- The WSL/bash relay can die mid-session (`execvpe(/bin/bash) failed`). Fall back to `shell_flavor: powershell` plus `.cmd` shims; do not retry bash in a loop.
+- `sort` on Windows resolves to the Windows `sort.exe` utility, not coreutils — avoid it in pipes or qualify the intended binary.
+
+## Container rebuild safety
+
+- After any `docker compose up -d` that recreates a container, check `docker ps` status plus the first seconds of logs before declaring success — a crashlooping container still prints `Started` during creation.
+- Before `--build` in a multi-branch state, confirm the checked-out tree contains every runtime-critical piece the container needs (env validation rules, compose wiring); a green image build does not prove the boot path passes validation.
+
 ## Docker authoring
 
 - `.dockerignore` patterns do not cross `/` automatically — `**/.env` and `**/.env.*` (with `!**/.env.example`) are required to keep nested env files out of the build context; verify with a decoy `.env` in the built image.

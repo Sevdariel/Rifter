@@ -25,6 +25,12 @@ Sessions without a driving issue use a PascalCase topic name (e.g. `LiveCapture`
 - The agent never merges — merging to `Develop` is the user's call, and nothing is pushed directly to `Develop` or `master`.
 - After the user merges the branch to `Develop`, verify the commits are ancestors of `origin/Develop` and re-run the applicable checks on the merged `Develop` state — merge resolutions can silently break files.
 
+## Runtime interlock between unmerged branches
+
+Two branches can each be correct in isolation yet only work together at runtime — for example one branch widens env validation while another passes the newly valid value in compose wiring. Rebuilding a container from one branch alone then crashes or degrades the stack even though every review gate passed.
+
+Before rebuilding docker images or containers while other unmerged branches exist, identify which branch last modified each runtime-critical file the container needs (env validation schemas, compose wiring, Dockerfiles, migration SQL). If the running container needs content from more than one unmerged branch, build from an explicit integration state (a local, never-pushed scratch merge) or defer the rebuild — and record the dependency plus required merge order in the completion summary so the user merges in the safe sequence.
+
 ## Technical notes
 
 - Canonical rule: `.devin/rules/core.md` (session branch bullet). Mirrored in `AGENTS.md` §5 and `.devin/skills/github/SKILL.md`; pinned by `.devin/tests/config.test.mjs` (`session branch rule…` test).
