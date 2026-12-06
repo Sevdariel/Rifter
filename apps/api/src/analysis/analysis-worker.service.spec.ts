@@ -136,6 +136,44 @@ describe("AnalysisWorkerService", () => {
     expect(markSucceeded).not.toHaveBeenCalled();
   });
 
+  it("captures the failure output sample and generation config when analysis validation fails", async () => {
+    const { AnalysisError } = await import("@rifter/analysis");
+    vi.mocked(analyzeMatch).mockRejectedValue(
+      new AnalysisError("output", "LLM output failed validation after 2 attempt(s): bad", {
+        outputSample: '{"summary": "incomplete...',
+      }),
+    );
+    const markFailed = vi.fn().mockResolvedValue(jobRow({ status: "failed" }));
+    const claim = vi.fn().mockResolvedValueOnce(jobRow());
+    const { worker } = makeWorker({ jobs: { claim, markFailed } });
+
+    await worker.tick();
+
+    expect(markFailed).toHaveBeenCalledWith(
+      "job-1",
+      expect.stringContaining("failed validation"),
+      expect.objectContaining({
+        failureOutput: '{"summary": "incomplete...',
+        generationConfig: expect.objectContaining({ model: "qwen3.5:9b" }),
+      }),
+    );
+    const capture = markFailed.mock.calls[0]?.[2] as { generationConfig: Record<string, unknown> };
+    expect(capture.generationConfig.baseUrl).toBeUndefined();
+    expect(capture.generationConfig.fetchImpl).toBeUndefined();
+  });
+
+  it("passes an undefined-output capture for non-analysis errors", async () => {
+    vi.mocked(analyzeMatch).mockRejectedValue(new Error("boom"));
+    const markFailed = vi.fn().mockResolvedValue(jobRow({ status: "failed" }));
+    const claim = vi.fn().mockResolvedValueOnce(jobRow());
+    const { worker } = makeWorker({ jobs: { claim, markFailed } });
+
+    await worker.tick();
+
+    const capture = markFailed.mock.calls[0]?.[2] as { failureOutput?: string };
+    expect(capture.failureOutput).toBeUndefined();
+  });
+
   it("marks the job failed when the pipeline throws", async () => {
     vi.mocked(analyzeMatch).mockRejectedValue(new Error("Ollama HTTP 500"));
     const markFailed = vi.fn().mockResolvedValue(jobRow({ status: "failed" }));
@@ -143,7 +181,7 @@ describe("AnalysisWorkerService", () => {
     const { worker, metrics } = makeWorker({ jobs: { claim, markFailed } });
 
     await worker.tick();
-    expect(markFailed).toHaveBeenCalledWith("job-1", "Ollama HTTP 500");
+    expect(markFailed).toHaveBeenCalledWith("job-1", "Ollama HTTP 500", expect.anything());
     expect(metrics.analysisJobs.inc).toHaveBeenCalledWith({ status: "failed" });
   });
 
@@ -155,7 +193,7 @@ describe("AnalysisWorkerService", () => {
     const { worker } = makeWorker({ jobs: { claim, markSucceeded, markFailed }, reports: { record } });
 
     await worker.tick();
-    expect(markFailed).toHaveBeenCalledWith("job-1", "insert conflict");
+    expect(markFailed).toHaveBeenCalledWith("job-1", "insert conflict", expect.anything());
     expect(markSucceeded).not.toHaveBeenCalled();
   });
 
@@ -165,7 +203,7 @@ describe("AnalysisWorkerService", () => {
     const ollama = { resolveModel: vi.fn().mockRejectedValue(new Error("fetch failed")) };
     const { worker } = makeWorker({ jobs: { claim, markFailed }, ollama });
     await worker.tick();
-    expect(markFailed).toHaveBeenCalledWith("job-1", "fetch failed");
+    expect(markFailed).toHaveBeenCalledWith("job-1", "fetch failed", expect.anything());
   });
 
   it("fails a job stamped with stale pipeline versions", async () => {
@@ -173,7 +211,7 @@ describe("AnalysisWorkerService", () => {
     const claim = vi.fn().mockResolvedValueOnce(jobRow({ promptVersion: 999 }));
     const { worker, ollama } = makeWorker({ jobs: { claim, markFailed } });
     await worker.tick();
-    expect(markFailed).toHaveBeenCalledWith("job-1", expect.stringContaining("stale job versions"));
+    expect(markFailed).toHaveBeenCalledWith("job-1", expect.stringContaining("stale job versions"), expect.anything());
     expect(ollama.detect).not.toHaveBeenCalled();
   });
 
@@ -184,7 +222,7 @@ describe("AnalysisWorkerService", () => {
     const env = { OLLAMA_BASE_URL: "http://localhost:11434" };
     const { worker, matches } = makeWorker({ jobs: { claim, markFailed }, ollama, env });
     await worker.tick();
-    expect(markFailed).toHaveBeenCalledWith("job-1", expect.stringContaining("Ollama unreachable"));
+    expect(markFailed).toHaveBeenCalledWith("job-1", expect.stringContaining("Ollama unreachable"), expect.anything());
     expect(matches.getNormalized).not.toHaveBeenCalled();
   });
 

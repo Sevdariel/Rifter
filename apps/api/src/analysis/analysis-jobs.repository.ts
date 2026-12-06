@@ -126,11 +126,21 @@ export class AnalysisJobsRepository {
     return updated;
   }
 
-  public async markFailed(id: string, error: string): Promise<AnalysisJobRow | undefined> {
+  public async markFailed(
+    id: string,
+    error: string,
+    capture?: { failureOutput?: string; generationConfig?: Record<string, unknown> },
+  ): Promise<AnalysisJobRow | undefined> {
     const db = requireDb(this.databaseHandle);
     const rows = await db
       .update(analysisJobs)
-      .set({ status: "failed", error, finishedAt: new Date() })
+      .set({
+        status: "failed",
+        error,
+        finishedAt: new Date(),
+        failureOutput: capture?.failureOutput ?? null,
+        generationConfig: capture?.generationConfig ?? null,
+      })
       .where(and(eq(analysisJobs.id, id), eq(analysisJobs.status, "running")))
       .returning();
     const [updated] = rows;

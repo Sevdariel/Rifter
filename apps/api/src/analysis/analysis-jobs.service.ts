@@ -54,8 +54,12 @@ export class AnalysisJobsService {
     return updated;
   }
 
-  public async markFailed(id: string, error: string): Promise<AnalysisJobRow> {
-    const updated = await this.analysisJobsRepository.markFailed(id, error);
+  public async markFailed(
+    id: string,
+    error: string,
+    capture?: { failureOutput?: string; generationConfig?: Record<string, unknown> },
+  ): Promise<AnalysisJobRow> {
+    const updated = await this.analysisJobsRepository.markFailed(id, error, capture);
     if (!updated) {
       throw new ApiException("JOB_NOT_RUNNING", "Job is not in a running state", HttpStatus.CONFLICT);
     }

@@ -26,6 +26,9 @@ LLM pipeline.
   so `NO ACTION` never fires; a future match-retention feature must handle
   referencing jobs first.
 - Captured per run: `prompt`, `report` (JSONB, validated contract), `error`,
+  plus failure observability (#98): `failureOutput` (truncated raw model output of the
+  final failed attempt) and `generationConfig` (effective generation parameters) —
+  both written only on failure, null otherwise
   `tokenUsage`, `timings`, `retries`, `modelDigest`.
 
 ## API surface

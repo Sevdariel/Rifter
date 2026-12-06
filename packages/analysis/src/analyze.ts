@@ -69,6 +69,23 @@ function usagePlus(a: OllamaUsage, b: OllamaUsage): OllamaUsage {
 
 const ZERO_USAGE: OllamaUsage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
 
+const OUTPUT_SAMPLE_HEAD = 1500;
+const OUTPUT_SAMPLE_TAIL = 1500;
+
+/**
+ * Head+tail truncation of raw model output for failure observability.
+ * The middle is the least diagnostic part: the head shows format/framing
+ * drift, the tail shows truncation or degeneration.
+ */
+function sampleOutput(text: string): string {
+  if (text.length <= OUTPUT_SAMPLE_HEAD + OUTPUT_SAMPLE_TAIL) {
+    return text;
+  }
+  return `${text.slice(0, OUTPUT_SAMPLE_HEAD)}
+...[${text.length - OUTPUT_SAMPLE_HEAD - OUTPUT_SAMPLE_TAIL} chars omitted]...
+${text.slice(-OUTPUT_SAMPLE_TAIL)}`;
+}
+
 /** Runs the full analysis pipeline for one normalized match. */
 export async function analyzeMatch(input: AnalyzeMatchInput, deps: AnalyzeMatchDeps): Promise<AnalysisResult> {
   const started = now();
@@ -103,12 +120,14 @@ export async function analyzeMatch(input: AnalyzeMatchInput, deps: AnalyzeMatchD
   let llmMs = 0;
   let validationMs = 0;
   let lastErrors: string[] = [];
+  let lastOutput = '';
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     const g0 = now();
     const generated = await deps.generate({ prompt, format: llmOutputJsonSchema });
     llmMs += now() - g0;
     usage = usagePlus(usage, generated.usage);
+    lastOutput = generated.text;
 
     const v0 = now();
     let raw: unknown;
@@ -152,5 +171,6 @@ export async function analyzeMatch(input: AnalyzeMatchInput, deps: AnalyzeMatchD
   throw new AnalysisError(
     'output',
     `LLM output failed validation after ${retries} attempt(s): ${lastErrors.join('; ')}`,
+    { outputSample: sampleOutput(lastOutput) },
   );
 }

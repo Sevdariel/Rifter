@@ -37,6 +37,10 @@ export const analysisJobs = pgTable(
     prompt: text("prompt"),
     report: jsonb("report").$type<AnalysisReport>(),
     error: text("error"),
+    /** Truncated raw model output of the final failed attempt (observability, see #98). */
+    failureOutput: text("failure_output"),
+    /** Effective generation parameters used for the run (observability, see #98). */
+    generationConfig: jsonb("generation_config").$type<Record<string, unknown>>(),
     tokenUsage: jsonb("token_usage").$type<OllamaUsage>(),
     timings: jsonb("timings").$type<AnalyzeTimings>(),
     retries: integer("retries"),
