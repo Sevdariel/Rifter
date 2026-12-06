@@ -33,7 +33,7 @@ Implementation of UI (components and views) starts only after the user has accep
 Before writing UI code for a component or view, the root checks:
 
 1. The `docs/design/acceptance.md` log contains the node ID and the user's confirmation.
-2. Every element the view uses is an accepted design-system component.
+2. A component implementation has completed usage rules at `docs/design/components/<component>.md` based on `docs/design/component-usage-rules.template.md`. Completed means every template section is filled or marked `Not applicable` with a reason, with no template placeholders left. A view implementation uses only accepted design-system components, each with completed usage rules.
 3. The code change references the accepted node ID in the commit message or PR description.
 
 If any check fails, stop and ask the user. Do not implement from an unaccepted or partially accepted design, and do not implement from component source alone.

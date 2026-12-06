@@ -620,6 +620,10 @@ test('design acceptance gate keeps Figma order, node IDs, and user-only acceptan
     'docs/design/acceptance.md',
     'Design system first',
     'Implementation last',
+    'docs/design/components/<component>.md',
+    'docs/design/component-usage-rules.template.md',
+    'completed usage rules',
+    'no template placeholders',
   ]) {
     assert.ok(rule.includes(requirement), requirement);
   }
@@ -632,6 +636,33 @@ test('design acceptance gate keeps Figma order, node IDs, and user-only acceptan
       read('.devin/skills/feature/SKILL.md').includes('design-acceptance.md'),
   );
   assert.match(read('.devin/agents/figma-designer.md'), /Never mark a design as accepted/);
+});
+
+test('design-system usage rules template and index stay present', () => {
+  const template = read('docs/design/component-usage-rules.template.md');
+  for (const section of [
+    'Purpose',
+    'When to use',
+    'When not to use',
+    'Anatomy',
+    'Variants',
+    'States',
+    'Content rules',
+    'Token usage',
+    'Accessibility',
+    'Examples',
+    'Dependencies',
+  ]) {
+    assert.match(template, new RegExp(`^## ${section}$`, 'm'), `template section: ${section}`);
+  }
+  assert.ok(template.includes('Not applicable'), 'template keeps explicit not-applicable guidance');
+  const designSystemDoc = read('docs/design-system.md');
+  assert.ok(designSystemDoc.includes('docs/design/components/'), 'design-system doc links component rules');
+  assert.ok(designSystemDoc.includes('no template placeholders'), 'design-system doc defines completion');
+  const componentIndex = read('docs/design/components/README.md');
+  assert.ok(componentIndex.includes('component-usage-rules.template.md'), 'component rules index links template');
+  assert.match(componentIndex, /^## Index$/m, 'component rules index section');
+  assert.ok(componentIndex.includes('must be linked in this index'), 'component rules index update requirement');
 });
 
 test('telemetry hook is one cross-platform Node command that records metadata only', () => {
