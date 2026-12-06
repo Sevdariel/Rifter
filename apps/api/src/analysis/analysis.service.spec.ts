@@ -27,6 +27,8 @@ function jobRow(overrides: Partial<AnalysisJobRow> = {}): AnalysisJobRow {
     tokenUsage: null,
     timings: null,
     retries: null,
+    failureOutput: null,
+    generationConfig: null,
     attempts: 0,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     claimedAt: null,

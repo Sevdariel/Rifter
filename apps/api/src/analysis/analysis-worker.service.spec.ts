@@ -41,6 +41,8 @@ function jobRow(overrides: Partial<AnalysisJobRow> = {}): AnalysisJobRow {
     tokenUsage: null,
     timings: null,
     retries: null,
+    failureOutput: null,
+    generationConfig: null,
     attempts: 1,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     claimedAt: new Date("2026-01-01T00:01:00Z"),
@@ -164,9 +166,10 @@ describe("AnalysisWorkerService", () => {
         generationConfig: expect.objectContaining({ model: "qwen3.5:9b" }),
       }),
     );
-    // Exact resolved-config capture: production clientConfig carries only
-    // baseUrl/model — the decoding defaults must materialize in the capture,
-    // and baseUrl/fetchImpl must never persist.
+    // Exact resolved-config capture: production clientConfig carries no
+    // decoding knobs (only baseUrl/model/timeoutMs/think/fetchImpl) — the
+    // defaults must materialize in the capture, and baseUrl/fetchImpl must
+    // never persist.
     const capture = markFailed.mock.calls[0]?.[2] as { generationConfig: Record<string, unknown> };
     expect(capture.generationConfig).toEqual({
       model: "qwen3.5:9b",

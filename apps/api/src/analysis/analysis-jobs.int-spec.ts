@@ -166,6 +166,8 @@ describe("analysis jobs integration (testcontainers)", () => {
       SET failure_output = 'injected', generation_config = '{"injected": true}'::jsonb
       WHERE id = ${enqueued.job.id}
     `);
+    const dirtied = await service.getForPuuid(PUUID, enqueued.job.id);
+    expect(dirtied?.failureOutput).toBe("injected");
     const succeeded = await service.markSucceeded(enqueued.job.id, {
       report: reportStub,
       prompt: "p",
