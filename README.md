@@ -107,6 +107,8 @@ pnpm verify:ci                                     # full CI-parity run: install
 - `docs/<feature-or-area>.md` — living per-feature docs (business purpose, then technical notes), updated in the same change as the work (policy: `docs/agent-documentation.md`)
 - `docs/roadmap.md` — MVP plan, backlog, decisions
 - `AGENTS.md` — architecture, compliance boundary, agent rules
+- `docs/design-system.md` — design-system direction, token workflow, acceptance workflow, and usage-rules overview
+- `docs/design/components/README.md` — component usage-rules index
 - `docs/design/acceptance.md` — Figma design acceptance log
 - `docs/agent-session-handover.md` — moving Devin local sessions between machines
 - `docs/agent-branching.md` — session branch naming `<type>-<issue>-<slug>`
