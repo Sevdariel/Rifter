@@ -665,7 +665,10 @@ test('design-system usage rules template and index stay present', () => {
   assert.ok(componentIndex.includes('must be linked in this index'), 'component rules index update requirement');
   assert.ok(designSystemDoc.includes('Rifter Color Semantic'), 'accepted token taxonomy documented');
   assert.ok(designSystemDoc.includes('packages/design-tokens/fixtures/figma-variable-inventory.json'), 'token inventory fixture documented');
-  assert.ok(read('.devin/rules/css.md').includes('border-width/default` is intentionally `1px`'), 'hairline border exception documented');
+  const cssRule = read('.devin/rules/css.md');
+  assert.ok(cssRule.includes('border-width/default` is intentionally `1px`'), 'hairline border exception documented');
+  assert.ok(cssRule.includes('use it only for stroke width through the accepted/generated token'), 'hairline exception narrowed to token stroke width');
+  assert.ok(cssRule.includes('live in `packages/design-tokens`'), 'design token package location pinned');
 });
 
 test('accepted token inventory fixture is curated and internally consistent', () => {
@@ -683,11 +686,15 @@ test('accepted token inventory fixture is curated and internally consistent', ()
     ['Rifter Borders', 2],
   ]);
   const collectionIds = new Map();
+  const collectionModes = new Map();
   for (const collection of fixture.collections) {
     assert.deepEqual(Object.keys(collection).sort(), ['defaultModeId', 'id', 'key', 'modes', 'name']);
     assert.equal('remote' in collection, false);
     assert.equal('hiddenFromPublishing' in collection, false);
     collectionIds.set(collection.id, collection.name);
+    const modeIds = collection.modes.map((mode) => mode.modeId);
+    assert.ok(modeIds.includes(collection.defaultModeId), `${collection.name} default mode`);
+    collectionModes.set(collection.id, modeIds);
   }
   assert.equal(fixture.collections.find((collection) => collection.name === 'Rifter Color Semantic')?.modes[0]?.name, 'Dark');
   const variableIds = new Set();
@@ -698,6 +705,8 @@ test('accepted token inventory fixture is curated and internally consistent', ()
     assert.equal('remote' in variable, false);
     assert.equal('hiddenFromPublishing' in variable, false);
     assert.equal(variableIds.has(variable.id), false, `duplicate variable id ${variable.id}`);
+    assert.ok(collectionIds.has(variable.collectionId), `unknown collection for ${variable.name}`);
+    assert.deepEqual(Object.keys(variable.valuesByMode).sort(), [...collectionModes.get(variable.collectionId)].sort(), `${variable.name} mode keys`);
     variableIds.add(variable.id);
   }
   for (const [name, expected] of expectedCounts) {
