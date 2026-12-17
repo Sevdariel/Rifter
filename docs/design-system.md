@@ -13,7 +13,7 @@ The current direction is a starting point, not a permanent brand freeze: modern 
 3. Before implementation, every element has completed usage rules at `docs/design/components/<component>.md`, created from `docs/design/component-usage-rules.template.md`.
 4. Views are designed on page `0:1` only from accepted design-system elements and are explicitly accepted by the user before implementation.
 5. Acceptance is recorded in `docs/design/acceptance.md`; reviewers and agents never accept designs.
-6. Token generation is a manual local sync through the Figma bridge. Generated token artifacts are committed so builds and CI do not depend on the plugin.
+6. Token generation will be a manual local sync through the Figma bridge. Generated token artifacts will be committed so builds and CI do not depend on the plugin.
 
 ## M4 product constraints
 
@@ -25,6 +25,23 @@ The current direction is a starting point, not a permanent brand freeze: modern 
 - The report view emphasizes coaching readability through a priority moment and moment panels; raw JSON remains dev-only.
 - Champion icons use versioned Data Dragon assets with text fallbacks and required Riot legal notice.
 - Motion is functional only: subtle hover/focus transitions, loading feedback, and reduced-motion support.
+
+## Token taxonomy
+
+Accepted foundations node: `8:119` (`Foundations / Tokens`) on design-system page `1:2`. The accepted taxonomy contains 111 variables in six Figma Variable collections:
+
+| Collection                | Mode      | Count | Role                                                                            |
+| ------------------------- | --------- | ----- | ------------------------------------------------------------------------------- |
+| `Rifter Color Primitives` | `Value`   | 27    | Raw navy, gold, teal, red, and blue scales.                                     |
+| `Rifter Color Semantic`   | `Dark`    | 50    | Mode-aware text, surface, action, control, border, status, and overlay aliases. |
+| `Rifter Typography`       | `Default` | 17    | Inter/JetBrains Mono families, size scale, line heights, and weights.           |
+| `Rifter Spacing`          | `Default` | 11    | 4 px base scale from 0 through 64.                                              |
+| `Rifter Radii`            | `Default` | 4     | Radius scale 0, 2, 4, and 8.                                                    |
+| `Rifter Borders`          | `Default` | 2     | Border widths 0 and the standard 1 px hairline.                                 |
+
+Color modes are independent from future spacing or typography density modes. Light mode is intentionally not designed yet; adding it later means adding a mode and remapping values in `Rifter Color Semantic`, not restructuring components. The standard 1 px border is an explicit design-token exception to the even-value CSS preference because it is a hairline stroke, not layout spacing.
+
+The machine-readable Figma readback snapshot for the token generation pipeline is `packages/design-tokens/fixtures/figma-variable-inventory.json`. It is curated sync evidence, not the generated public token contract; Figma-variable ingestion and generated artifact sync remain the separate #29 scope.
 
 ## Component usage rules
 
