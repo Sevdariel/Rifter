@@ -663,6 +663,62 @@ test('design-system usage rules template and index stay present', () => {
   assert.ok(componentIndex.includes('component-usage-rules.template.md'), 'component rules index links template');
   assert.match(componentIndex, /^## Index$/m, 'component rules index section');
   assert.ok(componentIndex.includes('must be linked in this index'), 'component rules index update requirement');
+  assert.ok(designSystemDoc.includes('Rifter Color Semantic'), 'accepted token taxonomy documented');
+  assert.ok(designSystemDoc.includes('packages/design-tokens/fixtures/figma-variable-inventory.json'), 'token inventory fixture documented');
+  assert.ok(read('.devin/rules/css.md').includes('border-width/default` is intentionally `1px`'), 'hairline border exception documented');
+});
+
+test('accepted token inventory fixture is curated and internally consistent', () => {
+  const fixture = json('packages/design-tokens/fixtures/figma-variable-inventory.json');
+  assert.deepEqual(Object.keys(fixture).sort(), ['collections', 'source', 'variables']);
+  assert.equal(fixture.source.acceptedNodeId, '8:119');
+  assert.equal(fixture.collections.length, 6);
+  assert.equal(fixture.variables.length, 111);
+  const expectedCounts = new Map([
+    ['Rifter Color Primitives', 27],
+    ['Rifter Color Semantic', 50],
+    ['Rifter Typography', 17],
+    ['Rifter Spacing', 11],
+    ['Rifter Radii', 4],
+    ['Rifter Borders', 2],
+  ]);
+  const collectionIds = new Map();
+  for (const collection of fixture.collections) {
+    assert.deepEqual(Object.keys(collection).sort(), ['defaultModeId', 'id', 'key', 'modes', 'name']);
+    assert.equal('remote' in collection, false);
+    assert.equal('hiddenFromPublishing' in collection, false);
+    collectionIds.set(collection.id, collection.name);
+  }
+  assert.equal(fixture.collections.find((collection) => collection.name === 'Rifter Color Semantic')?.modes[0]?.name, 'Dark');
+  const variableIds = new Set();
+  for (const variable of fixture.variables) {
+    assert.deepEqual(Object.keys(variable).sort(), ['collectionId', 'id', 'key', 'name', 'type', 'valuesByMode']);
+    assert.equal('description' in variable, false);
+    assert.equal('scopes' in variable, false);
+    assert.equal('remote' in variable, false);
+    assert.equal('hiddenFromPublishing' in variable, false);
+    assert.equal(variableIds.has(variable.id), false, `duplicate variable id ${variable.id}`);
+    variableIds.add(variable.id);
+  }
+  for (const [name, expected] of expectedCounts) {
+    const collection = fixture.collections.find((candidate) => candidate.name === name);
+    assert.ok(collection, `missing collection ${name}`);
+    assert.equal(
+      fixture.variables.filter((variable) => variable.collectionId === collection.id).length,
+      expected,
+      `${name} count`,
+    );
+  }
+  for (const variable of fixture.variables) {
+    for (const value of Object.values(variable.valuesByMode)) {
+      if (value && typeof value === 'object' && value.type === 'VARIABLE_ALIAS') {
+        assert.ok(variableIds.has(value.id), `unresolved alias ${variable.name} -> ${value.id}`);
+      }
+    }
+  }
+  const borderWidth = fixture.variables.find((variable) => variable.name === 'border-width/default');
+  assert.ok(borderWidth, 'missing border-width/default');
+  assert.deepEqual(Object.values(borderWidth.valuesByMode), [1]);
 });
 
 test('telemetry hook is one cross-platform Node command that records metadata only', () => {
