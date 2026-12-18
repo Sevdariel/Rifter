@@ -13,7 +13,7 @@ The current direction is a starting point, not a permanent brand freeze: modern 
 3. Before implementation, every element has completed usage rules at `docs/design/components/<component>.md`, created from `docs/design/component-usage-rules.template.md`.
 4. Views are designed on page `0:1` only from accepted design-system elements and are explicitly accepted by the user before implementation.
 5. Acceptance is recorded in `docs/design/acceptance.md`; reviewers and agents never accept designs.
-6. Token generation will be a manual local sync through the Figma bridge. Generated token artifacts will be committed so builds and CI do not depend on the plugin.
+6. Token generation is a manual local sync through the Figma bridge. Generated token artifacts are committed so builds and CI do not depend on the plugin.
 
 ## M4 product constraints
 
@@ -41,7 +41,34 @@ Accepted foundations node: `8:119` (`Foundations / Tokens`) on design-system pag
 
 Color modes are independent from future spacing or typography density modes. Light mode is intentionally not designed yet; adding it later means adding a mode and remapping values in `Rifter Color Semantic`, not restructuring components. The standard 1 px border is an explicit design-token exception to the even-value CSS preference because it is a hairline stroke, not layout spacing.
 
-The machine-readable Figma readback snapshot for the token generation pipeline is `packages/design-tokens/fixtures/figma-variable-inventory.json`. It is curated sync evidence, not the generated public token contract; Figma-variable ingestion and generated artifact sync remain the separate #29 scope.
+The machine-readable Figma readback snapshot for the token generation pipeline is `packages/design-tokens/fixtures/figma-variable-inventory.json`. It is curated sync evidence and the canonical input to codegen; it is not itself the public consumer contract.
+
+## Token generation pipeline
+
+The pipeline is `fixture -> validated canonical tokens -> generated artifacts`:
+
+- `packages/design-tokens/tokens.css` is the committed CSS artifact. It exposes primitive and semantic custom properties under one `:root` block.
+- `packages/design-tokens/src/tokens.ts` is the committed typed TypeScript artifact. It exposes the nested `tokens` object through `@rifter/design-tokens`.
+- Semantic aliases are resolved to concrete values in both artifacts. Generated output must not contain `var()` alias chains; TypeScript consumers need concrete values and dark mode is the only emitted mode.
+- Semantic tokens are the consumer API. Primitive color tokens are exposed for audit, data visualization, and future semantic additions; component styles should not use primitives directly when a semantic token exists.
+- Font sizes, line heights, spacing, radii, and border widths emit `px` strings. Font weights emit numbers. Font families emit their exact Figma strings without invented fallbacks.
+- CSS names use the `--rt-` prefix, for example `--rt-color-text-primary`, `--rt-font-size-sm`, `--rt-space-16`, and `--rt-border-width-default`. TypeScript uses semantic paths such as `tokens.color.text.primary`, `tokens.typography.fontSize.sm`, `tokens.spacing[16]`, and `tokens.borderWidth.default`.
+- The model preserves variable modes, but generation emits each collection's default mode only. No light-mode values exist yet and none are invented.
+- `packages/design-tokens/src/taxonomy-manifest.ts` is the curated completeness contract for the accepted taxonomy. It prevents filtered or partial bridge captures from overwriting artifacts. New variables may be added; removals or renames intentionally fail until the manifest is updated in the same reviewed taxonomy change.
+
+Regenerate or verify artifacts from the committed fixture:
+
+```bash
+pnpm -C packages/design-tokens generate
+pnpm -C packages/design-tokens generate:check
+```
+
+Refreshing from Figma remains manual and local:
+
+1. Connect the Figma plugin/bridge and capture the complete `figma_get_local_variables` JSON payload into gitignored `.devin/tmp/`.
+2. Run `pnpm -C packages/design-tokens generate -- --input ../../.devin/tmp/<capture>.json --write-fixture` from the repository root. The input path is resolved from `packages/design-tokens` when the script runs through `pnpm -C`.
+3. Review the fixture and generated-artifact diffs before commit. Raw bridge transport metadata is normalized away; invalid, truncated, inconsistent, or unsafe input fails closed.
+4. Never make CI call Figma, the plugin, or the bridge. CI verifies the committed fixture and artifacts through normal package tests.
 
 ## Component usage rules
 

@@ -665,6 +665,9 @@ test('design-system usage rules template and index stay present', () => {
   assert.ok(componentIndex.includes('must be linked in this index'), 'component rules index update requirement');
   assert.ok(designSystemDoc.includes('Rifter Color Semantic'), 'accepted token taxonomy documented');
   assert.ok(designSystemDoc.includes('packages/design-tokens/fixtures/figma-variable-inventory.json'), 'token inventory fixture documented');
+  assert.ok(designSystemDoc.includes('packages/design-tokens/tokens.css'), 'generated CSS artifact documented');
+  assert.ok(designSystemDoc.includes('packages/design-tokens/src/tokens.ts'), 'generated TypeScript artifact documented');
+  assert.ok(designSystemDoc.includes('pnpm -C packages/design-tokens generate:check'), 'token drift check documented');
   const cssRule = read('.devin/rules/css.md');
   assert.ok(cssRule.includes('border-width/default` is intentionally `1px`'), 'hairline border exception documented');
   assert.ok(cssRule.includes('use it only for stroke width through the accepted/generated token'), 'hairline exception narrowed to token stroke width');
