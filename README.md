@@ -99,6 +99,7 @@ docker compose --profile observability up          # adds Loki/Grafana/Prometheu
 pnpm --filter @rifter/api test                     # API unit + e2e tests, no Docker needed
 pnpm --filter @rifter/api test:int                 # API integration tests (needs Docker)
 pnpm -C apps/web test                              # web unit tests
+pnpm -C packages/design-tokens generate:check      # generated design-token artifacts are current
 pnpm verify:ci                                     # full CI-parity run: install, build, test, config tests, compose, lint, format
 ```
 
