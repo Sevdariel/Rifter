@@ -672,6 +672,53 @@ test('design-system usage rules template and index stay present', () => {
   assert.ok(cssRule.includes('border-width/default` is intentionally `1px`'), 'hairline border exception documented');
   assert.ok(cssRule.includes('use it only for stroke width through the accepted/generated token'), 'hairline exception narrowed to token stroke width');
   assert.ok(cssRule.includes('live in `packages/design-tokens`'), 'design token package location pinned');
+
+  const requiredSections = [
+    'Metadata',
+    'Purpose',
+    'When to use',
+    'When not to use',
+    'Anatomy',
+    'Variants',
+    'States',
+    'Content rules',
+    'Token usage',
+    'Accessibility',
+    'Examples',
+    'Dependencies',
+    'Change log',
+  ];
+  const expectedComponents = {
+    'button.md': ['Button', '24:492'],
+    'badge.md': ['Badge', '24:520'],
+    'navigation.md': ['Navigation', '24:536'],
+    'table.md': ['Table', '24:968'],
+    'input.md': ['Input', '28:2068'],
+    'panel.md': ['Panel', '28:2085'],
+    'spinner.md': ['Spinner', '28:2095'],
+    'modal.md': ['Modal', '28:2274'],
+    'toast.md': ['Toast', '28:2302'],
+  };
+  const generatedCss = read('packages/design-tokens/tokens.css');
+  for (const [file, [component, nodeId]] of Object.entries(expectedComponents)) {
+    assert.ok(componentIndex.includes(`[${file}](${file})`), `index links ${file}`);
+    assert.ok(existsSync(resolve(root, 'docs/design/components', file)), `index target exists ${file}`);
+    assert.ok(componentIndex.includes(component), `index names ${component}`);
+    assert.ok(componentIndex.includes(`\`${nodeId}\``), `index records ${component} node`);
+    const document = read(`docs/design/components/${file}`);
+    for (const section of requiredSections) {
+      assert.match(document, new RegExp(`^## ${section}$`, 'm'), `${file} section: ${section}`);
+    }
+    assert.ok(document.includes(`Component: \`${component}\``), `${file} metadata component`);
+    assert.ok(document.includes(`Figma node: \`${nodeId}\``), `${file} metadata node`);
+    assert.ok(document.includes('Status: `accepted`'), `${file} accepted status`);
+    assert.ok(!/`?<[^`>\n]+>`?/.test(document), `${file} has no template placeholders`);
+    for (const match of document.matchAll(/--rt-[a-z0-9*-]+/g)) {
+      const token = match[0];
+      assert.ok(!token.includes('*'), `${file} wildcard token ${token}`);
+      assert.ok(generatedCss.includes(`${token}:`), `${file} unknown token ${token}`);
+    }
+  }
 });
 
 test('accepted token inventory fixture is curated and internally consistent', () => {
