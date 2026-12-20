@@ -74,6 +74,18 @@ Refreshing from Figma remains manual and local:
 
 Component usage rules live in `docs/design/components/`. They are product documentation, not optional notes: a component without completed usage rules is not implementation-ready. Completed means every template section is filled or marked `Not applicable` with a reason, with no template placeholders left.
 
+## Accepted component inventory
+
+The M4 component inventory is accepted on the design-system page and documented through the component usage-rules index:
+
+| Acceptance node                    | Contents                         | Masters   |
+| ---------------------------------- | -------------------------------- | --------- |
+| `24:298` (`Components / Batch 1`)  | Button, Badge, Navigation, Table | `24:299`  |
+| `28:1982` (`Components / Batch 2`) | Input, Panel, Spinner            | `28:1983` |
+| `28:2303` (`Components / Batch 3`) | Modal, Toast                     | `28:1983` |
+
+Component implementation uses the component-set nodes linked from `docs/design/components/README.md`; acceptance remains recorded against the reviewed batch nodes in `docs/design/acceptance.md`. Modal measurements must use the real accepted button dimensions: stroked secondary buttons render slightly taller than unstroked primary/ghost buttons, so implemented action rows align to the actual controls rather than the earlier estimated dialog heights.
+
 ## Technical notes
 
 - Figma file: `Rifter` (`l34FZ4ZhQpkOc172pkcjfs`).

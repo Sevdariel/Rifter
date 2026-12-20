@@ -12,6 +12,14 @@ Rules:
 
 ## Index
 
-| Component  | Document | Figma node | Status |
-| ---------- | -------- | ---------- | ------ |
-| _None yet_ | —        | —          | —      |
+| Component  | Document                       | Figma node | Status     |
+| ---------- | ------------------------------ | ---------- | ---------- |
+| Button     | [button.md](button.md)         | `24:492`   | `accepted` |
+| Badge      | [badge.md](badge.md)           | `24:520`   | `accepted` |
+| Navigation | [navigation.md](navigation.md) | `24:536`   | `accepted` |
+| Table      | [table.md](table.md)           | `24:968`   | `accepted` |
+| Input      | [input.md](input.md)           | `28:2068`  | `accepted` |
+| Panel      | [panel.md](panel.md)           | `28:2085`  | `accepted` |
+| Spinner    | [spinner.md](spinner.md)       | `28:2095`  | `accepted` |
+| Modal      | [modal.md](modal.md)           | `28:2274`  | `accepted` |
+| Toast      | [toast.md](toast.md)           | `28:2302`  | `accepted` |
