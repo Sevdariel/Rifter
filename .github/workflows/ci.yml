@@ -4,7 +4,7 @@ on:
   push:
     branches: ['**']
   pull_request:
-    branches: [Develop, master]
+    branches: [Develop, master, Devin_Worktree]
 
 permissions:
   contents: read
@@ -59,6 +59,31 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose -f docker-compose.backend.yml config --quiet
+
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        if: hashFiles('apps/desktop/src-tauri/Cargo.toml') != ''
+        run: rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
+
+      - name: Check and test desktop crate
+        if: hashFiles('apps/desktop/src-tauri/Cargo.toml') != ''
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cargo +1.100.0 fmt --all --check
+          cargo +1.100.0 check --locked --all-targets
+          cargo +1.100.0 clippy --locked --all-targets -- -D warnings
+          cargo +1.100.0 test --locked
 
   # Lint and format checks run on task branches (and PRs), not on direct
   # pushes to Develop/master — those were already verified on their PRs.

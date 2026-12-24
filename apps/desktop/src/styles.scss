@@ -1,0 +1,11 @@
+@use '@rifter/design-tokens/tokens.css';
+
+body {
+  margin: var(--rt-space-0);
+  color: var(--rt-color-text-primary);
+  background: var(--rt-color-surface-page);
+  font:
+    var(--rt-font-size-sm) / var(--rt-font-line-height-sm) var(--rt-font-family-sans),
+    system-ui,
+    sans-serif;
+}

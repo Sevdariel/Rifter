@@ -1,0 +1,18 @@
+<main class="desktop-shell">
+  <h1 i18n>Rifter Desktop</h1>
+  <rif-panel title="Desktop status" i18n-title>
+    @if (!available) {
+    <p i18n>Desktop commands are only available in the native app.</p>
+    } @else if (desktopStatus.hasValue()) {
+    <p role="status">
+      @if (desktopStatus.value().health.status === 'ok') {
+      <span i18n>Desktop connection is ready.</span>
+      } {{ desktopStatus.value().info.name }} {{ desktopStatus.value().info.version }}
+    </p>
+    } @else if (desktopStatus.error()) {
+    <p role="alert" i18n>Could not connect to the desktop runtime.</p>
+    } @else {
+    <p role="status" i18n>Checking the desktop runtime…</p>
+    }
+  </rif-panel>
+</main>
