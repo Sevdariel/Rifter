@@ -6,5 +6,6 @@ import { Component, input } from '@angular/core';
   host: { '[attr.aria-current]': 'current() ? "page" : null' },
 })
 export class NavigationItem {
+  public readonly label = input.required<string>();
   public readonly current = input(false);
 }

@@ -3,13 +3,13 @@ import { of, throwError } from 'rxjs';
 import type { Observable } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AnalysisApi } from '../../../analysis/api/analysis-api';
-import type { AnalysisJobView } from '../../../analysis/models/analysis-api.model';
-import { MatchesApi } from '../../../matches/api/matches-api';
-import type { MatchSummary, SyncStatus } from '../../../matches/models/matches-api.model';
-import { ReportsApi } from '../../../reports/api/reports-api';
-import type { ReportSummary } from '../../../reports/models/reports-api.model';
-import { MatchListFacade } from './match-list.facade';
+import { AnalysisApi } from '../../analysis/api/analysis-api';
+import type { AnalysisJobView } from '../../analysis/models/analysis-api.model';
+import { ReportsApi } from '../../reports/api/reports-api';
+import type { ReportSummary } from '../../reports/models/reports-api.model';
+import { MatchesApi } from '../api/matches-api';
+import type { MatchSummary, SyncStatus } from '../models/matches-api.model';
+import { MatchHistoryFacade } from './match-history.facade';
 
 const MATCH: MatchSummary = {
   matchId: 'EUW1_1',
@@ -96,13 +96,13 @@ function setup(overrides: Record<string, unknown> = {}) {
   const apis = fakeApis(overrides);
   TestBed.configureTestingModule({
     providers: [
-      MatchListFacade,
+      MatchHistoryFacade,
       { provide: MatchesApi, useValue: apis.matchesApi },
       { provide: AnalysisApi, useValue: apis.analysisApi },
       { provide: ReportsApi, useValue: apis.reportsApi },
     ],
   });
-  return { facade: TestBed.inject(MatchListFacade), apis };
+  return { facade: TestBed.inject(MatchHistoryFacade), apis };
 }
 
 function drain(observable: import('rxjs').Observable<void>): Promise<void> {
@@ -111,7 +111,7 @@ function drain(observable: import('rxjs').Observable<void>): Promise<void> {
   );
 }
 
-describe('MatchListFacade', () => {
+describe('MatchHistoryFacade', () => {
   it('load populates the store and derives rows joined with report and job', async () => {
     const { facade, apis } = setup({
       analysisApi: {

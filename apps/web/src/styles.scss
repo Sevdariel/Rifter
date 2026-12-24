@@ -10,3 +10,32 @@ body {
     system-ui,
     sans-serif;
 }
+
+:where(h1, h2, h3, h4, p, dl, dd) {
+  margin: var(--rt-space-0);
+}
+
+:where(h1) {
+  font-size: var(--rt-font-size-2xl);
+  line-height: var(--rt-font-line-height-2xl);
+}
+
+:where(h2) {
+  font-size: var(--rt-font-size-lg);
+  line-height: var(--rt-font-line-height-lg);
+}
+
+:where(h3) {
+  font-size: var(--rt-font-size-md);
+  line-height: var(--rt-font-line-height-md);
+}
+
+:where(h4) {
+  color: var(--rt-color-text-muted);
+  font-size: var(--rt-font-size-xs);
+  line-height: var(--rt-font-line-height-xs);
+}
+
+:where(p) {
+  color: var(--rt-color-text-secondary);
+}

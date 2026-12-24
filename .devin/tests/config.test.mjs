@@ -638,6 +638,20 @@ test('design acceptance gate keeps Figma order, node IDs, and user-only acceptan
   assert.match(read('.devin/agents/figma-designer.md'), /Never mark a design as accepted/);
 });
 
+test('frontend rules keep control rendering, panel styling, typography, and API boundaries explicit', () => {
+  const frontend = read('.devin/rules/frontend.md');
+  assert.match(frontend, /do not accept native controls or labels from views through `<ng-content>`/);
+  assert.match(frontend, /pass data via `input\(\)` \/ `model\(\)`/);
+  assert.match(frontend, /appearance and states belong exclusively to `packages\/ui`/);
+  assert.match(frontend, /`rif-panel` owns a consistent header and surface.*project only the body/);
+  assert.match(frontend, /Views do not inject `\*Api` services directly.*Use a facade/);
+
+  const css = read('.devin/rules/css.md');
+  assert.match(css, /token-based defaults for base HTML elements.*in global styles/);
+  assert.match(css, /Do not override base element styles in a component or view/);
+  assert.match(css, /Views do not override the appearance or states of design-system controls/);
+});
+
 test('design-system usage rules template and index stay present', () => {
   const template = read('docs/design/component-usage-rules.template.md');
   for (const section of [

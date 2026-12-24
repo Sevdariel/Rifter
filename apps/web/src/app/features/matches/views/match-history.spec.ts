@@ -77,6 +77,31 @@ describe('MatchHistory', () => {
     expect(host.textContent).not.toContain('EUW1_1');
   });
 
+  it('filters by queue and analysis state and clears the filters through empty options', () => {
+    const { fixture, host } = setup(
+      of([MATCH, { ...MATCH, queueId: 440, matchId: 'EUW1_2' }]),
+      true,
+    );
+    const [queue, status] = host.querySelectorAll<HTMLSelectElement>('rif-select select');
+    expect(queue?.selectedOptions[0]?.textContent).toBe('All queues');
+    expect(status?.selectedOptions[0]?.textContent).toBe('All states');
+    const choose = (control: HTMLSelectElement, value: string) => {
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    choose(queue!, '440');
+    expect(host.textContent).not.toContain('EUW1_1');
+    expect(host.textContent).toContain('EUW1_2');
+    choose(status!, 'succeeded');
+    expect(host.textContent).toContain('No matches to show');
+    choose(queue!, '');
+    expect(host.textContent).toContain('EUW1_1');
+    expect(host.textContent).not.toContain('EUW1_2');
+    choose(status!, '');
+    expect(host.textContent).toContain('EUW1_2');
+  });
+
   it('shows loading while the initial request is pending', () => {
     const { host } = setup(NEVER);
     expect(host.querySelector('[role=status]')?.textContent).toContain('Loading matches');

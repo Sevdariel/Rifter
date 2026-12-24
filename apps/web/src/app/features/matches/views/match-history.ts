@@ -3,26 +3,59 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { PROMPT_VERSION, REPORT_CONTRACT_VERSION } from '@rifter/analysis';
-import { Badge, Button, Input, Modal, Panel, Spinner, Table, Toast } from '@rifter/ui';
+import {
+  Badge,
+  Button,
+  Input,
+  Modal,
+  Panel,
+  Select,
+  Spinner,
+  Table,
+  Toast,
+  type SelectOption,
+} from '@rifter/ui';
+import type {} from '@angular/localize';
 import { finalize } from 'rxjs';
 
-import { QUEUE_NAMES } from '../../dev/match-list/consts/match-list.const';
-import { MatchListFacade } from '../../dev/match-list/facades/match-list.facade';
-import type { MatchRow } from '../../dev/match-list/models/match-list.model';
-import { MatchListStore } from '../../dev/match-list/stores/match-list.store';
 import type { ReportSummary } from '../../reports/models/reports-api.model';
 import { formatGameTime } from '../../time/helpers/game-time';
+import { QUEUE_NAMES } from '../consts/match-list.const';
+import { MatchHistoryFacade } from '../facades/match-history.facade';
+import type { MatchRow } from '../models/match-list.model';
+import { MatchListStore } from '../stores/match-list.store';
+
+const STATUS_OPTIONS: readonly SelectOption[] = [
+  { value: 'idle', label: $localize`Not analyzed` },
+  { value: 'queued', label: $localize`Queued` },
+  { value: 'running', label: $localize`Analyzing` },
+  { value: 'succeeded', label: $localize`Ready` },
+  { value: 'failed', label: $localize`Failed` },
+];
 
 @Component({
   selector: 'app-match-history',
-  imports: [Badge, Button, DatePipe, Input, Modal, Panel, RouterLink, Spinner, Table, Toast],
-  providers: [MatchListFacade, MatchListStore],
+  imports: [
+    Badge,
+    Button,
+    DatePipe,
+    Input,
+    Modal,
+    Panel,
+    RouterLink,
+    Select,
+    Spinner,
+    Table,
+    Toast,
+  ],
+  providers: [MatchHistoryFacade, MatchListStore],
   templateUrl: './match-history.html',
   styleUrl: './match-history.scss',
 })
 export class MatchHistory {
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly facade = inject(MatchListFacade);
+  protected readonly facade = inject(MatchHistoryFacade);
+  protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly search = signal('');
   protected readonly queue = signal('');
   protected readonly status = signal('');
@@ -33,8 +66,10 @@ export class MatchHistory {
     const sync = this.facade.syncStatus();
     return Boolean(this.facade.error() || sync?.failed || sync?.lastError);
   });
-  protected readonly queues = computed(() =>
-    [...new Set(this.facade.rows().map(({ match }) => match.queueId))].sort((a, b) => a - b),
+  protected readonly queueOptions = computed(() =>
+    [...new Set(this.facade.rows().map(({ match }) => match.queueId))]
+      .sort((a, b) => a - b)
+      .map((queueId) => ({ value: String(queueId), label: this.queueName(queueId) })),
   );
   protected readonly rows = computed(() => {
     const query = this.search().trim().toLowerCase();

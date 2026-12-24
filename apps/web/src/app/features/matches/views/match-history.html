@@ -1,4 +1,4 @@
-<main>
+<main class="match-history">
   <header class="heading">
     <div>
       <p class="eyebrow" i18n>01 / Match history</p>
@@ -51,40 +51,34 @@
   }
 
   <rif-panel class="filters">
-    <rif-input label="Search matches" i18n-label controlId="match-search">
-      <input
-        id="match-search"
-        #searchBox
-        type="search"
-        placeholder="Match ID or queue"
-        i18n-placeholder
-        [value]="search()"
-        (input)="search.set(searchBox.value)"
-      />
-    </rif-input>
-    <rif-input label="Queue" i18n-label controlId="queue-filter">
-      <select id="queue-filter" #queueFilter (change)="queue.set(queueFilter.value)">
-        <option value="" i18n>All queues</option>
-        @for (queueId of queues(); track queueId) {
-          <option [value]="queueId">{{ queueName(queueId) }}</option>
-        }
-      </select>
-    </rif-input>
-    <rif-input label="Analysis" i18n-label controlId="analysis-filter">
-      <select id="analysis-filter" #statusFilter (change)="status.set(statusFilter.value)">
-        <option value="" i18n>All states</option>
-        <option value="idle" i18n>Not analyzed</option>
-        <option value="queued" i18n>Queued</option>
-        <option value="running" i18n>Analyzing</option>
-        <option value="succeeded" i18n>Ready</option>
-        <option value="failed" i18n>Failed</option>
-      </select>
-    </rif-input>
+    <rif-input
+      label="Search matches"
+      i18n-label
+      type="search"
+      placeholder="Match ID or queue"
+      i18n-placeholder
+      [(value)]="search"
+    />
+    <rif-select
+      label="Queue"
+      i18n-label
+      [options]="queueOptions()"
+      placeholder="All queues"
+      i18n-placeholder
+      [(value)]="queue"
+    />
+    <rif-select
+      label="Analysis"
+      i18n-label
+      [options]="statusOptions"
+      placeholder="All states"
+      i18n-placeholder
+      [(value)]="status"
+    />
   </rif-panel>
 
   @if (!loading() && facade.error() && !facade.rows().length) {
-    <rif-panel class="empty">
-      <h2 i18n>Match history unavailable</h2>
+    <rif-panel class="empty" title="Match history unavailable" i18n-title>
       <p i18n>Refresh the list to try again.</p>
       <button rifButton type="button" (click)="load()" i18n>Refresh</button>
     </rif-panel>
@@ -114,10 +108,10 @@
       @if (!loading() && rows().length) {
         <tbody>
           @for (row of rows(); track row.match.matchId) {
-            <tr>
+            <tr class="match-row">
               <td>
                 <strong>{{ queueName(row.match.queueId) }}</strong
-                ><small>{{ row.match.matchId }}</small>
+                ><small class="match-id">{{ row.match.matchId }}</small>
               </td>
               <td>
                 {{

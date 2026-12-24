@@ -3,18 +3,18 @@ import { Observable, forkJoin, interval, of } from 'rxjs';
 import type { Subscription } from 'rxjs';
 import { catchError, filter, finalize, map, switchMap, take, tap } from 'rxjs/operators';
 
-import { AnalysisApi } from '../../../analysis/api/analysis-api';
-import type { AnalysisJobView } from '../../../analysis/models/analysis-api.model';
-import { MatchesApi } from '../../../matches/api/matches-api';
-import { ReportsApi } from '../../../reports/api/reports-api';
+import { AnalysisApi } from '../../analysis/api/analysis-api';
+import type { AnalysisJobView } from '../../analysis/models/analysis-api.model';
+import { httpErrorMessage } from '../../dev/helpers/http-error-message';
+import { ReportsApi } from '../../reports/api/reports-api';
+import { MatchesApi } from '../api/matches-api';
 import { POLL_MS, SYNC_RECENT_COUNT } from '../consts/match-list.const';
-import { httpErrorMessage } from '../../helpers/http-error-message';
 import type { MatchRow } from '../models/match-list.model';
 import { MatchListStore } from '../stores/match-list.store';
 
 /** Orchestrates match-list data: API calls, store updates, polling. The view reads the store. */
 @Service()
-export class MatchListFacade {
+export class MatchHistoryFacade {
   private readonly store = inject(MatchListStore);
   private readonly matchesApi = inject(MatchesApi);
   private readonly analysisApi = inject(AnalysisApi);

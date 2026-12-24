@@ -2,24 +2,45 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Badge, Button, Input, Modal, Navigation, NavigationItem, Panel, Spinner, Table, Toast } from './public-api';
+import {
+  Badge,
+  Button,
+  Input,
+  Modal,
+  Navigation,
+  NavigationItem,
+  Panel,
+  Select,
+  Spinner,
+  Table,
+  Toast,
+} from './public-api';
 
 @Component({
-  imports: [Badge, Button, Input, Modal, Navigation, NavigationItem, Panel, Spinner, Table, Toast],
+  imports: [Badge, Button, Input, Modal, Navigation, NavigationItem, Panel, Select, Spinner, Table, Toast],
   template: `
     <button id="action" rifButton [variant]="variant()" [loading]="loading()" (click)="clicks()">Analyze</button>
     @for (variant of badges; track variant) {
       <rif-badge [variant]="variant" />
     }
-    <rif-navigation><a rifNavigationItem href="#matches" [current]="true">Matches</a></rif-navigation>
-    <rif-input label="Search" controlId="search" error="Enter a match."
-      ><input id="search" aria-invalid="true" aria-describedby="search-error"
-    /></rif-input>
-    <rif-input label="Queue" controlId="queue"
-      ><select id="queue" disabled>
-        <option>Any</option>
-      </select></rif-input
-    >
+    <rif-navigation><a rifNavigationItem href="#matches" [current]="true" label="Matches"></a></rif-navigation>
+    <rif-input
+      label="Search"
+      type="search"
+      placeholder="Match ID"
+      [error]="error()"
+      [disabled]="loading()"
+      [(value)]="search"
+    />
+    <rif-input label="Other search" />
+    <rif-select
+      label="Queue"
+      [options]="queueOptions()"
+      placeholder="Any"
+      [disabled]="loading()"
+      [error]="error()"
+      [(value)]="queue"
+    />
     <rif-table label="Matches" [state]="state()" [columns]="1">
       <thead>
         <tr>
@@ -34,7 +55,7 @@ import { Badge, Button, Input, Modal, Navigation, NavigationItem, Panel, Spinner
         </tbody>
       }
     </rif-table>
-    <rif-panel>Static panel</rif-panel>
+    <rif-panel title="Coaching" subtitle="00:10 – 00:20" [headingLevel]="3">Static panel</rif-panel>
     <button id="open" rifPanel (click)="modal.open()">Open details</button>
     <rif-modal #modal title="Match details" titleId="match-details" [dismissible]="false" (closed)="closed()">
       Match context
@@ -56,6 +77,10 @@ import { Badge, Button, Input, Modal, Navigation, NavigationItem, Panel, Spinner
 class Specimen {
   public readonly variant = signal<'primary' | 'secondary' | 'ghost' | 'destructive'>('primary');
   public readonly loading = signal(false);
+  public readonly search = signal('');
+  public readonly queue = signal('');
+  public readonly queueOptions = signal([{ value: '420', label: 'Ranked Solo' }]);
+  public readonly error = signal('Enter a match.');
   public readonly state = signal<'populated' | 'loading' | 'empty'>('populated');
   public readonly tone = signal<'info' | 'success' | 'error'>('info');
   public readonly badges = ['basic', 'full', 'queued', 'running', 'succeeded', 'failed', 'win', 'loss', 'top'] as const;
@@ -95,10 +120,58 @@ describe('Rifter components', () => {
       specimen.badges,
     );
     expect(host.querySelector('nav a')?.getAttribute('aria-current')).toBe('page');
-    expect(host.querySelector('label[for="search"]')?.textContent).toBe('Search');
-    expect(host.querySelector('#search-error')?.textContent).toBe('Enter a match.');
-    expect(host.querySelector<HTMLSelectElement>('#queue')?.disabled).toBe(true);
+    expect(host.querySelector('nav a')?.textContent.trim()).toBe('Matches');
+    const fields = host.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select');
+    expect(new Set(Array.from(fields, ({ id }) => id)).size).toBe(3);
+    const [search, , queue] = fields;
+    expect(search?.labels?.[0]?.textContent).toBe('Search');
+    expect(queue?.labels?.[0]?.textContent).toBe('Queue');
+    for (const field of [search, queue]) {
+      expect(field?.getAttribute('aria-invalid')).toBe('true');
+      expect(host.querySelector('#' + field?.getAttribute('aria-describedby'))?.textContent).toBe('Enter a match.');
+    }
     expect(host.querySelector('#large')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('syncs field values in both directions and clears validation and selection', () => {
+    const { fixture, host, specimen } = setup();
+    const search = host.querySelector<HTMLInputElement>('input[type=search]')!;
+    const queue = host.querySelector<HTMLSelectElement>('select')!;
+    expect(search.placeholder).toBe('Match ID');
+    expect(queue.value).toBe('');
+    expect(queue.selectedOptions[0]?.textContent).toBe('Any');
+
+    specimen.search.set('EUW1_1');
+    specimen.queue.set('430');
+    specimen.queueOptions.update((options) => [...options, { value: '430', label: 'Normal Blind' }]);
+    specimen.error.set('');
+    fixture.detectChanges();
+    expect(search.value).toBe('EUW1_1');
+    expect(queue.value).toBe('430');
+    expect(queue.hasAttribute('aria-invalid')).toBe(false);
+    expect(search.hasAttribute('aria-describedby')).toBe(false);
+
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    queue.value = '';
+    queue.dispatchEvent(new Event('change'));
+    expect(specimen.search()).toBe('');
+    expect(specimen.queue()).toBe('');
+
+    specimen.loading.set(true);
+    specimen.queueOptions.set([]);
+    fixture.detectChanges();
+    expect(search.disabled).toBe(true);
+    expect(queue.disabled).toBe(true);
+    expect(queue.options).toHaveLength(1);
+  });
+
+  it('renders optional panel headings and subtitles separately from the body', () => {
+    const { host } = setup();
+    expect(host.querySelector('rif-panel h3')?.textContent).toBe('Coaching');
+    expect(host.querySelector('rif-panel .panel-subtitle')?.textContent).toBe('00:10 – 00:20');
+    expect(host.querySelector('rif-panel')?.textContent).toContain('Static panel');
+    expect(host.querySelector('button[rifPanel] .panel-header')).toBeNull();
   });
 
   it('renders populated, loading and empty table states', () => {

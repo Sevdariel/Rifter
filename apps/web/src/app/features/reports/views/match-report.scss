@@ -1,30 +1,10 @@
-main {
+.match-report {
   width: min(calc(100% - var(--rt-space-48)), 1280px);
   margin-inline: auto;
   padding-block: var(--rt-space-40) var(--rt-space-64);
   display: grid;
   gap: var(--rt-space-16);
   justify-items: stretch;
-}
-h1,
-h2,
-h3,
-h4,
-p,
-dl,
-dd {
-  margin: 0;
-}
-h1 {
-  font-size: var(--rt-font-size-2xl);
-  line-height: var(--rt-font-line-height-2xl);
-}
-h2 {
-  font-size: var(--rt-font-size-lg);
-  line-height: var(--rt-font-line-height-lg);
-}
-p {
-  color: var(--rt-color-text-secondary);
 }
 .eyebrow {
   color: var(--rt-color-status-important-text);
@@ -40,7 +20,7 @@ p {
 .mono {
   font-family: var(--rt-font-family-mono), monospace;
 }
-main > a {
+.back-link {
   justify-self: start;
 }
 .match-header {
@@ -51,12 +31,11 @@ main > a {
   grid-template-columns: repeat(3, 1fr);
   gap: var(--rt-space-8);
 }
-.metrics dt,
-h4 {
+.metric-label {
   color: var(--rt-color-text-muted);
   font-size: var(--rt-font-size-xs);
 }
-.metrics dd {
+.metric-value {
   font-size: var(--rt-font-size-lg);
   line-height: var(--rt-font-line-height-lg);
   font-weight: var(--rt-font-weight-semibold);
@@ -68,7 +47,7 @@ h4 {
 .coach.with-priority {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
-section {
+.coach-section {
   display: grid;
   align-content: start;
   gap: var(--rt-space-8);

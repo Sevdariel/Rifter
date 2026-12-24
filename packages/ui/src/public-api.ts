@@ -12,6 +12,8 @@ export { Modal } from './modal/modal';
 export { Navigation } from './navigation/navigation';
 export { NavigationItem } from './navigation-item/navigation-item';
 export { Panel } from './panel/panel';
+export { Select } from './select/select';
+export type { SelectOption } from './select/select.model';
 export { Spinner } from './spinner/spinner';
 export { Table } from './table/table';
 export { Toast } from './toast/toast';

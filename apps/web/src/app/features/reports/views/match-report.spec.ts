@@ -90,6 +90,8 @@ describe('MatchReport', () => {
     expect(getReport).toHaveBeenCalledWith('EUW1_1');
     expect(getMatch).toHaveBeenCalledWith('EUW1_1');
     expect(host.querySelector('.priority')?.textContent).toContain('Second moment');
+    expect(host.querySelector('.priority h3')?.textContent).toBe('Second moment');
+    expect(host.querySelector('rif-panel .panel-subtitle')?.textContent).toBe('0:03 – 0:18');
     expect(host.textContent).toContain('First moment');
     expect(host.textContent).toContain('8 / 3 / 11');
     expect(host.textContent).toContain('Ahri');
@@ -134,5 +136,14 @@ describe('MatchReport', () => {
     host.querySelector('button')?.click();
     await fixture.whenStable();
     expect(getReport).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads a new report and match when the route input changes', async () => {
+    const { fixture, getReport, getMatch } = setup();
+    await fixture.whenStable();
+    fixture.componentRef.setInput('matchId', 'EUW1_2');
+    await fixture.whenStable();
+    expect(getReport).toHaveBeenLastCalledWith('EUW1_2');
+    expect(getMatch).toHaveBeenLastCalledWith('EUW1_2');
   });
 });

@@ -4,8 +4,8 @@ import { RouterLink } from '@angular/router';
 
 import { AppConfig } from '../../../config/services/app-config';
 import { formatGameTime } from '../../../time/helpers/game-time';
-import { QUEUE_NAMES } from '../consts/match-list.const';
-import { MatchListFacade } from '../facades/match-list.facade';
+import { QUEUE_NAMES } from '../../../matches/consts/match-list.const';
+import { MatchHistoryFacade } from '../../../matches/facades/match-history.facade';
 
 /** Dev-only match list: sync controls, analysis enqueue, job status, report links. */
 @Component({
@@ -16,7 +16,7 @@ import { MatchListFacade } from '../facades/match-list.facade';
 })
 export class MatchList {
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly facade = inject(MatchListFacade);
+  protected readonly facade = inject(MatchHistoryFacade);
   protected readonly config = inject(AppConfig);
 
   public constructor() {

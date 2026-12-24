@@ -29,10 +29,14 @@ The current direction is a starting point, not a permanent brand freeze: modern 
 ## Angular components
 
 `@rifter/ui` exports Button, Badge, Navigation (and NavigationItem), Table,
-Input, Panel, Spinner, Modal, and Toast. The web app loads
+Input, Select (and the `SelectOption` type), Panel, Spinner, Modal, and Toast. The web app loads
 `@rifter/design-tokens/tokens.css` and `@rifter/ui/src/controls` in its global
-stylesheet; the latter supplies shared styles for native controls projected into
-the components. See the [component usage rules](design/components/README.md).
+stylesheet; the latter supplies styles for projected table cells and rows.
+Input and Select own their native controls, label associations and error messages.
+Pass their values with `[(value)]` and provide Select options as data. NavigationItem
+uses a `label` input on the native link. Panel supplies a consistent optional title
+and subtitle; project only its body content. See the
+[component usage rules](design/components/README.md).
 
 ## Token taxonomy
 

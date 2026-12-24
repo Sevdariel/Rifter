@@ -5,18 +5,18 @@
     routerLinkActive
     #matches="routerLinkActive"
     [current]="matches.isActive"
-    i18n
-    >Matches</a
-  >
+    label="Matches"
+    i18n-label
+  ></a>
   <a
     rifNavigationItem
     routerLink="/dev"
     routerLinkActive
     #dev="routerLinkActive"
     [current]="dev.isActive"
-    i18n
-    >Developer tools</a
-  >
+    label="Developer tools"
+    i18n-label
+  ></a>
   <span rifNavigationMeta i18n>Post-game coaching</span>
 </rif-navigation>
 <router-outlet />

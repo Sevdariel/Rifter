@@ -22,6 +22,9 @@ Follow repository-root `AGENTS.md` for scope, architecture, tests, and verificat
 - Use `signal()` for local state and `computed()` for derived state. Retain RxJS for asynchronous streams (live event feeds, upload progress).
 - When using `httpResource`/`resource`, consume its native fields (`status`, `isLoading`, `hasValue`, `error`, `reload`) directly instead of adding mirror computeds.
 - Use `input()`/`output()` for component APIs and `inject()` for dependencies. HTTP calls live in dedicated API services, never in components or facades.
+- Design-system controls and navigation items (for example `Input`, `Select`, and `NavigationItem`) do not accept native controls or labels from views through `<ng-content>`. Render controls in component templates, preserve native link semantics, and pass data via `input()` / `model()`. Their appearance and states belong exclusively to `packages/ui`.
+- `rif-panel` owns a consistent header and surface in the design system. Pass title and subtitle as data and project only the body.
+- Views do not inject `*Api` services directly. Use a facade (`*.facade.ts`) to orchestrate API services.
 - Strict TypeScript, no `any`; use `unknown` when a type is uncertain. Type API contracts with dedicated models that match the backend and `packages/analysis` contracts, including nullability. Import report/moment types from `packages/analysis`; never redeclare them.
 - Do not prefix interface or type names with `I`. Declare explicit access modifiers on class members; use `protected` for template-only members.
 - Native control flow (`@if`, `@for`, `@switch`); `[class.*]`/`[style.*]` bindings instead of `ngClass`/`ngStyle`. Prefer the `host` metadata object over `@HostBinding`/`@HostListener`.

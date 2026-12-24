@@ -1,6 +1,6 @@
-import type { AnalysisJobView } from '../../../analysis/models/analysis-api.model';
-import type { MatchSummary, SyncStatus } from '../../../matches/models/matches-api.model';
-import type { ReportSummary } from '../../../reports/models/reports-api.model';
+import type { AnalysisJobView } from '../../analysis/models/analysis-api.model';
+import type { ReportSummary } from '../../reports/models/reports-api.model';
+import type { MatchSummary, SyncStatus } from './matches-api.model';
 
 /** A match row joined with its report (when any) and latest analysis job. */
 export interface MatchRow {

@@ -1,5 +1,7 @@
-<main>
-  <a rifButton size="sm" variant="ghost" routerLink="/matches" i18n>← Back to matches</a>
+<main class="match-report">
+  <a class="back-link" rifButton size="sm" variant="ghost" routerLink="/matches" i18n
+    >← Back to matches</a
+  >
   <header>
     <p class="eyebrow" i18n>02 / Post-match review</p>
     <h1 i18n>Match report</h1>
@@ -11,11 +13,8 @@
     >
   } @else if (report.hasValue()) {
     @let detail = report.value().detail;
-    <rif-panel class="match-header">
+    <rif-panel class="match-header" [title]="player()?.championName ?? ''">
       <div>
-        @if (player(); as target) {
-          <h2>{{ target.championName }}</h2>
-        }
         <div class="actions">
           <rif-badge [variant]="detail.dataTier" />
           @if (player(); as target) {
@@ -37,37 +36,35 @@
       @if (player(); as target) {
         <dl class="metrics">
           <div>
-            <dt i18n>K / D / A</dt>
-            <dd>
+            <dt class="metric-label" i18n>K / D / A</dt>
+            <dd class="metric-value">
               {{ target.stats.kills }} / {{ target.stats.deaths }} / {{ target.stats.assists }}
             </dd>
           </div>
           <div>
-            <dt i18n>Vision score</dt>
-            <dd>{{ target.stats.visionScore | number }}</dd>
+            <dt class="metric-label" i18n>Vision score</dt>
+            <dd class="metric-value">{{ target.stats.visionScore | number }}</dd>
           </div>
           <div>
-            <dt i18n>Duration</dt>
-            <dd>{{ duration() }}</dd>
+            <dt class="metric-label" i18n>Duration</dt>
+            <dd class="metric-value">{{ duration() }}</dd>
           </div>
         </dl>
       }
     </rif-panel>
-    <rif-panel
-      ><h2 i18n>Coaching summary</h2>
-      <p>{{ detail.report.summary }}</p></rif-panel
-    >
+    <rif-panel title="Coaching summary" i18n-title>
+      <p>{{ detail.report.summary }}</p>
+    </rif-panel>
     @if (moments().length) {
       <div class="coach" [class.with-priority]="priority() !== undefined">
         @if (priority(); as moment) {
-          <section>
+          <section class="coach-section">
             <h2 i18n>Priority moment</h2>
-            <rif-panel class="priority">
+            <rif-panel class="priority" [title]="moment.label" [headingLevel]="3">
               <div class="actions">
                 <span class="mono">{{ moment.range }}</span
                 ><rif-badge variant="top" label="Priority moment" i18n-label />
               </div>
-              <h3>{{ moment.label }}</h3>
               <div>
                 <h4 i18n>What happened</h4>
                 <p>{{ moment.mistake }}</p>
@@ -80,12 +77,10 @@
           </section>
         }
         @if (otherMoments().length) {
-          <section>
+          <section class="coach-section">
             <h2 i18n>Coaching moments</h2>
             @for (moment of otherMoments(); track moment.index) {
-              <rif-panel>
-                <span class="mono">{{ moment.range }}</span>
-                <h3>{{ moment.label }}</h3>
+              <rif-panel [title]="moment.label" [subtitle]="moment.range" [headingLevel]="3">
                 <div>
                   <h4 i18n>What happened</h4>
                   <p>{{ moment.mistake }}</p>
@@ -100,17 +95,15 @@
         }
       </div>
     } @else {
-      <rif-panel
-        ><h2 i18n>No coaching moments</h2>
-        <p i18n>You can still review the match overview and summary.</p></rif-panel
-      >
+      <rif-panel title="No coaching moments" i18n-title>
+        <p i18n>You can still review the match overview and summary.</p>
+      </rif-panel>
     }
     @if (detail.dataTier === 'basic') {
       <p i18n>Replay playback requires full-tier data.</p>
     }
   } @else if (report.error()) {
-    <rif-panel>
-      <h2 role="alert" i18n>Report unavailable</h2>
+    <rif-panel role="alert" title="Report unavailable" i18n-title>
       <p i18n>The report could not be loaded. Try again or return to your match history.</p>
       <div><button rifButton type="button" (click)="report.reload()" i18n>Try again</button></div>
     </rif-panel>
