@@ -176,16 +176,19 @@
                     >
                       Pending
                     </button>
-                  } @else if (!row.report) {
+                  } @else if (!row.report || isOlderReport(row.report)) {
                     <button
                       rifButton
                       size="sm"
                       type="button"
                       [disabled]="facade.busy()"
                       (click)="analyze(row.match.matchId)"
-                      i18n
                     >
-                      Analyze
+                      @if (row.report) {
+                        <ng-container i18n>Re-analyze</ng-container>
+                      } @else {
+                        <ng-container i18n>Analyze</ng-container>
+                      }
                     </button>
                   }
                 </div>

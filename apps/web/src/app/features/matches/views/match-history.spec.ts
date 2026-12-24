@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { PROMPT_VERSION, REPORT_CONTRACT_VERSION } from '@rifter/analysis';
 import { NEVER, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -17,7 +18,13 @@ const MATCH: MatchSummary = {
   fetchedAt: '2026-11-20T10:00:00.000Z',
 };
 
-function setup(listMatches = of([MATCH]), hasReport = false, syncStatus: SyncStatus | null = null) {
+function setup(
+  listMatches = of([MATCH]),
+  hasReport = false,
+  syncStatus: SyncStatus | null = null,
+  promptVersion = PROMPT_VERSION,
+  contractVersion = REPORT_CONTRACT_VERSION,
+) {
   const enqueueAnalysis = vi.fn(() => of({}));
   const syncRecent = vi.fn(() => of({}));
   TestBed.configureTestingModule({
@@ -31,7 +38,12 @@ function setup(listMatches = of([MATCH]), hasReport = false, syncStatus: SyncSta
       {
         provide: ReportsApi,
         useValue: {
-          listReports: () => of(hasReport ? [{ matchId: MATCH.matchId, dataTier: 'full' }] : []),
+          listReports: () =>
+            of(
+              hasReport
+                ? [{ matchId: MATCH.matchId, dataTier: 'full', promptVersion, contractVersion }]
+                : [],
+            ),
         },
       },
     ],
@@ -68,6 +80,32 @@ describe('MatchHistory', () => {
   it('shows loading while the initial request is pending', () => {
     const { host } = setup(NEVER);
     expect(host.querySelector('[role=status]')?.textContent).toContain('Loading matches');
+  });
+
+  it.each([
+    { promptVersion: PROMPT_VERSION - 1, contractVersion: REPORT_CONTRACT_VERSION },
+    { promptVersion: PROMPT_VERSION, contractVersion: REPORT_CONTRACT_VERSION - 1 },
+  ])('keeps the older report accessible and can enqueue an updated analysis: %o', (versions) => {
+    const { host, enqueueAnalysis } = setup(
+      of([MATCH]),
+      true,
+      null,
+      versions.promptVersion,
+      versions.contractVersion,
+    );
+    expect(host.querySelector('td a')?.getAttribute('href')).toBe('/reports/EUW1_1');
+    const action = Array.from(host.querySelectorAll<HTMLButtonElement>('td button')).find(
+      (button) => button.textContent.trim() === 'Re-analyze',
+    );
+    expect(action).toBeDefined();
+    action?.click();
+    expect(enqueueAnalysis).toHaveBeenCalledWith(MATCH.matchId);
+  });
+
+  it('does not offer another analysis for a current report', () => {
+    const { host } = setup(of([MATCH]), true);
+    expect(host.querySelector('td button')).toBeNull();
+    expect(host.querySelector('td a')?.textContent.trim()).toBe('View report');
   });
 
   it('shows the empty state when there are no matches', () => {

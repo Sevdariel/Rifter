@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { PROMPT_VERSION, REPORT_CONTRACT_VERSION } from '@rifter/analysis';
 import { Badge, Button, Input, Modal, Panel, Spinner, Table, Toast } from '@rifter/ui';
 import { finalize } from 'rxjs';
 
@@ -9,6 +10,7 @@ import { QUEUE_NAMES } from '../../dev/match-list/consts/match-list.const';
 import { MatchListFacade } from '../../dev/match-list/facades/match-list.facade';
 import type { MatchRow } from '../../dev/match-list/models/match-list.model';
 import { MatchListStore } from '../../dev/match-list/stores/match-list.store';
+import type { ReportSummary } from '../../reports/models/reports-api.model';
 import { formatGameTime } from '../../time/helpers/game-time';
 
 @Component({
@@ -87,5 +89,12 @@ export class MatchHistory {
 
   protected jobState(row: MatchRow): string {
     return row.job?.status ?? (row.report ? 'succeeded' : 'idle');
+  }
+
+  protected isOlderReport(report: ReportSummary): boolean {
+    return (
+      report.contractVersion < REPORT_CONTRACT_VERSION ||
+      (report.contractVersion === REPORT_CONTRACT_VERSION && report.promptVersion < PROMPT_VERSION)
+    );
   }
 }
