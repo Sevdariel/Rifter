@@ -9,6 +9,8 @@ match history. Search by match ID or queue name, filter by queue and analysis
 status, then select **Analyze**, **Retry**, or **View report** on a row.
 The product view and `/dev/matches` use the same match-list facade and API
 services; the facade joins match, report, and job records and polls for updates.
+The match list shows a sync error even when a background sync stops before it
+can list its first match.
 
 ## Endpoints
 

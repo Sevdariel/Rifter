@@ -27,9 +27,10 @@ export class MatchHistory {
   protected readonly loading = signal(true);
   protected readonly dismissed = signal(false);
   protected readonly syncing = computed(() => this.facade.syncStatus()?.running === true);
-  protected readonly hasError = computed(() =>
-    Boolean(this.facade.error() || this.facade.syncStatus()?.failed),
-  );
+  protected readonly hasError = computed(() => {
+    const sync = this.facade.syncStatus();
+    return Boolean(this.facade.error() || sync?.failed || sync?.lastError);
+  });
   protected readonly queues = computed(() =>
     [...new Set(this.facade.rows().map(({ match }) => match.queueId))].sort((a, b) => a - b),
   );

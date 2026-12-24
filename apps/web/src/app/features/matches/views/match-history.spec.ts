@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AnalysisApi } from '../../analysis/api/analysis-api';
 import { ReportsApi } from '../../reports/api/reports-api';
 import { MatchesApi } from '../api/matches-api';
-import type { MatchSummary } from '../models/matches-api.model';
+import type { MatchSummary, SyncStatus } from '../models/matches-api.model';
 import { MatchHistory } from './match-history';
 
 const MATCH: MatchSummary = {
@@ -17,7 +17,7 @@ const MATCH: MatchSummary = {
   fetchedAt: '2026-11-20T10:00:00.000Z',
 };
 
-function setup(listMatches = of([MATCH]), hasReport = false) {
+function setup(listMatches = of([MATCH]), hasReport = false, syncStatus: SyncStatus | null = null) {
   const enqueueAnalysis = vi.fn(() => of({}));
   const syncRecent = vi.fn(() => of({}));
   TestBed.configureTestingModule({
@@ -25,7 +25,7 @@ function setup(listMatches = of([MATCH]), hasReport = false) {
       provideRouter([]),
       {
         provide: MatchesApi,
-        useValue: { listMatches: () => listMatches, syncRecent, syncStatus: () => of(null) },
+        useValue: { listMatches: () => listMatches, syncRecent, syncStatus: () => of(syncStatus) },
       },
       { provide: AnalysisApi, useValue: { listJobs: () => of([]), enqueueAnalysis } },
       {
@@ -81,5 +81,24 @@ describe('MatchHistory', () => {
       'An operation did not complete',
     );
     expect(host.textContent).toContain('Match history unavailable');
+  });
+
+  it.each([
+    { failed: 0, lastError: 'RIOT_UPSTREAM', showsAlert: true },
+    { failed: 1, lastError: undefined, showsAlert: true },
+    { failed: 0, lastError: undefined, showsAlert: false },
+  ])('shows a sync error only on failure: %o', ({ failed, lastError, showsAlert }) => {
+    const { host } = setup(of([MATCH]), false, {
+      running: false,
+      done: true,
+      listed: 0,
+      fetched: 0,
+      stored: 0,
+      skippedCached: 0,
+      skippedNonSr: 0,
+      failed,
+      lastError,
+    });
+    expect(Boolean(host.querySelector('[role=alert]'))).toBe(showsAlert);
   });
 });
