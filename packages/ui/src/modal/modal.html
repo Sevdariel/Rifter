@@ -1,0 +1,5 @@
+<dialog #dialog [attr.aria-labelledby]="titleId()" (cancel)="onCancel($event)" (close)="closed.emit()">
+  <h2 [id]="titleId()">{{ title() }}</h2>
+  <div class="body"><ng-content /></div>
+  <div class="actions"><ng-content select="[rifModalActions]" /></div>
+</dialog>

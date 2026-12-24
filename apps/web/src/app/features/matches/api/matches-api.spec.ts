@@ -41,6 +41,13 @@ describe('MatchesApi', () => {
     req.flush({});
   });
 
+  it('loads the normalized match by encoded ID', () => {
+    api.getMatch('EUW1_1').subscribe();
+    const req = controller.expectOne(`${BASE}/matches/EUW1_1`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ matchId: 'EUW1_1' });
+  });
+
   it('posts sync/all', () => {
     api.syncAll().subscribe();
     const req = controller.expectOne(`${BASE}/matches/sync/all`);

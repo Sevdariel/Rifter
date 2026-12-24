@@ -4,6 +4,12 @@ Player-facing coaching reports — the read surface for what the analysis
 pipeline produces. One report per `(puuid, matchId)`; the latest successful
 analysis wins. Written only by the analysis worker, read by the owner.
 
+Open a completed report from `/matches`. The product view at `/reports/:matchId`
+shows the match heading, metrics, priority moment when available, and the
+remaining moments as coaching panels. Raw report JSON stays in the dev harness.
+The view reads the existing report and normalized match endpoints; if the
+normalized match is unavailable, the coaching content still renders.
+
 ## Endpoints
 
 All routes require `X-Rifter-Token` and scope every read to the

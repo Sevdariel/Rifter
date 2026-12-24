@@ -1,0 +1,19 @@
+:host {
+  display: inline-block;
+  padding: var(--rt-space-8) var(--rt-space-12);
+  border-radius: var(--rt-radius-xs);
+  text-decoration: none;
+  color: var(--rt-color-text-secondary);
+}
+:host(:hover) {
+  background: var(--rt-color-surface-hover);
+  color: var(--rt-color-text-primary);
+}
+:host([aria-current='page']) {
+  color: var(--rt-color-status-important-text);
+  font-weight: var(--rt-font-weight-semibold);
+}
+:host(:focus-visible) {
+  outline: var(--rt-border-width-default) solid var(--rt-color-focus-ring);
+  outline-offset: var(--rt-radius-xs);
+}

@@ -5,12 +5,16 @@ WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/web/package.json apps/web/
 COPY packages/analysis/package.json packages/analysis/
+COPY packages/design-tokens/package.json packages/design-tokens/
+COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile --filter @rifter/web...
 
 COPY packages/analysis packages/analysis
+COPY packages/design-tokens packages/design-tokens
+COPY packages/ui packages/ui
 # Topological order: the workspace dependency builds in its own layer, so web
 # source edits do not recompile it.
-RUN pnpm -C packages/analysis build
+RUN pnpm -C packages/analysis build && pnpm -C packages/design-tokens build && pnpm -C packages/ui build
 
 COPY apps/web apps/web
 RUN pnpm -C apps/web build

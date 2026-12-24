@@ -1,0 +1,85 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { NEVER, of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+
+import { AnalysisApi } from '../../analysis/api/analysis-api';
+import { ReportsApi } from '../../reports/api/reports-api';
+import { MatchesApi } from '../api/matches-api';
+import type { MatchSummary } from '../models/matches-api.model';
+import { MatchHistory } from './match-history';
+
+const MATCH: MatchSummary = {
+  matchId: 'EUW1_1',
+  queueId: 420,
+  gameCreationMs: 1_700_000_000_000,
+  gameDurationSec: 1800,
+  fetchedAt: '2026-11-20T10:00:00.000Z',
+};
+
+function setup(listMatches = of([MATCH]), hasReport = false) {
+  const enqueueAnalysis = vi.fn(() => of({}));
+  const syncRecent = vi.fn(() => of({}));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: MatchesApi,
+        useValue: { listMatches: () => listMatches, syncRecent, syncStatus: () => of(null) },
+      },
+      { provide: AnalysisApi, useValue: { listJobs: () => of([]), enqueueAnalysis } },
+      {
+        provide: ReportsApi,
+        useValue: {
+          listReports: () => of(hasReport ? [{ matchId: MATCH.matchId, dataTier: 'full' }] : []),
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(MatchHistory);
+  fixture.detectChanges();
+  return { fixture, host: fixture.nativeElement as HTMLElement, enqueueAnalysis, syncRecent };
+}
+
+describe('MatchHistory', () => {
+  it('shows the default data tier and sends analysis and recent sync actions', () => {
+    const { host, enqueueAnalysis, syncRecent } = setup();
+    expect(host.textContent).toContain('EUW1_1');
+    expect(host.querySelector('rif-badge')?.textContent?.trim()).toBe('basic');
+    const buttons = Array.from(host.querySelectorAll('button'));
+    buttons.find((button) => button.textContent.trim() === 'Analyze')?.click();
+    buttons.find((button) => button.textContent.trim() === 'Sync recent 5')?.click();
+    expect(enqueueAnalysis).toHaveBeenCalledWith('EUW1_1');
+    expect(syncRecent).toHaveBeenCalledWith(5);
+  });
+
+  it('filters match history and links ready matches to the product report', () => {
+    const { fixture, host } = setup(of([MATCH]), true);
+    expect(host.querySelector('td a')?.getAttribute('href')).toBe('/reports/EUW1_1');
+    expect(host.textContent).toContain('Ready');
+    const search = host.querySelector<HTMLInputElement>('input[type=search]')!;
+    search.value = 'not found';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(host.textContent).toContain('No matches to show');
+    expect(host.textContent).not.toContain('EUW1_1');
+  });
+
+  it('shows loading while the initial request is pending', () => {
+    const { host } = setup(NEVER);
+    expect(host.querySelector('[role=status]')?.textContent).toContain('Loading matches');
+  });
+
+  it('shows the empty state when there are no matches', () => {
+    const { host } = setup(of([]));
+    expect(host.textContent).toContain('No matches to show');
+  });
+
+  it('shows a reload affordance when the list fails', () => {
+    const { host } = setup(throwError(() => new Error('offline')));
+    expect(host.querySelector('[role=alert]')?.textContent).toContain(
+      'An operation did not complete',
+    );
+    expect(host.textContent).toContain('Match history unavailable');
+  });
+});

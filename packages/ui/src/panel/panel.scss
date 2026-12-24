@@ -1,0 +1,26 @@
+:host {
+  display: grid;
+  gap: var(--rt-space-8);
+  padding: var(--rt-space-16);
+  background: var(--rt-color-surface-panel);
+  border: var(--rt-border-width-default) solid var(--rt-color-border-subtle);
+  border-radius: var(--rt-radius-md);
+}
+:host(button),
+:host(a) {
+  border-color: var(--rt-color-border-default);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+:host(button:hover),
+:host(a:hover) {
+  background: var(--rt-color-surface-hover);
+}
+:host(button:focus-visible),
+:host(a:focus-visible) {
+  outline: var(--rt-border-width-default) solid var(--rt-color-focus-ring);
+  outline-offset: var(--rt-radius-xs);
+}

@@ -1,0 +1,33 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--rt-color-status-info-text);
+}
+span {
+  width: var(--rt-space-16);
+  height: var(--rt-space-16);
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+:host([data-size='sm']) span {
+  width: var(--rt-space-12);
+  height: var(--rt-space-12);
+}
+:host([data-size='lg']) span {
+  width: var(--rt-space-24);
+  height: var(--rt-space-24);
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  span {
+    animation: none;
+  }
+}

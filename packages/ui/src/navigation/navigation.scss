@@ -1,0 +1,21 @@
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--rt-space-16);
+  padding: var(--rt-space-8) var(--rt-space-24);
+  background: var(--rt-color-surface-header);
+  border-bottom: var(--rt-border-width-default) solid var(--rt-color-border-subtle);
+}
+.brand {
+  font-weight: var(--rt-font-weight-bold);
+  color: var(--rt-color-text-primary);
+}
+nav {
+  display: flex;
+  gap: var(--rt-space-8);
+}
+.meta {
+  margin-inline-start: auto;
+  color: var(--rt-color-text-muted);
+  font-size: var(--rt-font-size-xs);
+}

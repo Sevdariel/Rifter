@@ -1,0 +1,9 @@
+:host {
+  display: grid;
+  gap: var(--rt-space-4);
+  color: var(--rt-color-text-secondary);
+}
+small {
+  color: var(--rt-color-status-error-text);
+  font-size: var(--rt-font-size-xs);
+}

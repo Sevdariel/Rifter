@@ -1,0 +1,28 @@
+dialog {
+  width: min(480px, calc(100% - var(--rt-space-32)));
+  box-sizing: border-box;
+  background: var(--rt-color-surface-raised);
+  color: var(--rt-color-text-primary);
+  border: var(--rt-border-width-default) solid var(--rt-color-border-default);
+  border-radius: var(--rt-radius-md);
+  padding: var(--rt-space-24);
+}
+dialog::backdrop {
+  background: var(--rt-color-overlay-scrim);
+}
+h2 {
+  margin: 0;
+  font-size: var(--rt-font-size-md);
+  line-height: var(--rt-font-line-height-md);
+  font-weight: var(--rt-font-weight-semibold);
+}
+.body {
+  margin-top: var(--rt-space-4);
+  color: var(--rt-color-text-secondary);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--rt-space-8);
+  margin-top: var(--rt-space-16);
+}

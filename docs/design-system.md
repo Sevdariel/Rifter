@@ -26,6 +26,14 @@ The current direction is a starting point, not a permanent brand freeze: modern 
 - Champion icons use versioned Data Dragon assets with text fallbacks and required Riot legal notice.
 - Motion is functional only: subtle hover/focus transitions, loading feedback, and reduced-motion support.
 
+## Angular components
+
+`@rifter/ui` exports Button, Badge, Navigation (and NavigationItem), Table,
+Input, Panel, Spinner, Modal, and Toast. The web app loads
+`@rifter/design-tokens/tokens.css` and `@rifter/ui/src/controls` in its global
+stylesheet; the latter supplies shared styles for native controls projected into
+the components. See the [component usage rules](design/components/README.md).
+
 ## Token taxonomy
 
 Accepted foundations node: `8:119` (`Foundations / Tokens`) on design-system page `1:2`. The accepted taxonomy contains 111 variables in six Figma Variable collections:

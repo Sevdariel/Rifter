@@ -1,0 +1,90 @@
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Badge, Button, Input, Modal, Panel, Spinner, Table, Toast } from '@rifter/ui';
+import { finalize } from 'rxjs';
+
+import { QUEUE_NAMES } from '../../dev/match-list/consts/match-list.const';
+import { MatchListFacade } from '../../dev/match-list/facades/match-list.facade';
+import type { MatchRow } from '../../dev/match-list/models/match-list.model';
+import { MatchListStore } from '../../dev/match-list/stores/match-list.store';
+import { formatGameTime } from '../../time/helpers/game-time';
+
+@Component({
+  selector: 'app-match-history',
+  imports: [Badge, Button, DatePipe, Input, Modal, Panel, RouterLink, Spinner, Table, Toast],
+  providers: [MatchListFacade, MatchListStore],
+  templateUrl: './match-history.html',
+  styleUrl: './match-history.scss',
+})
+export class MatchHistory {
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly facade = inject(MatchListFacade);
+  protected readonly search = signal('');
+  protected readonly queue = signal('');
+  protected readonly status = signal('');
+  protected readonly loading = signal(true);
+  protected readonly dismissed = signal(false);
+  protected readonly syncing = computed(() => this.facade.syncStatus()?.running === true);
+  protected readonly hasError = computed(() =>
+    Boolean(this.facade.error() || this.facade.syncStatus()?.failed),
+  );
+  protected readonly queues = computed(() =>
+    [...new Set(this.facade.rows().map(({ match }) => match.queueId))].sort((a, b) => a - b),
+  );
+  protected readonly rows = computed(() => {
+    const query = this.search().trim().toLowerCase();
+    return this.facade
+      .rows()
+      .filter(
+        (row) =>
+          (!query ||
+            row.match.matchId.toLowerCase().includes(query) ||
+            this.queueName(row.match.queueId).toLowerCase().includes(query)) &&
+          (!this.queue() || String(row.match.queueId) === this.queue()) &&
+          (!this.status() || this.jobState(row) === this.status()),
+      );
+  });
+
+  public constructor() {
+    this.load();
+    this.facade.startPolling();
+    this.destroyRef.onDestroy(() => this.facade.stopPolling());
+  }
+
+  protected load(): void {
+    this.dismissed.set(false);
+    this.loading.set(true);
+    this.facade
+      .load()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe();
+  }
+
+  protected sync(all: boolean): void {
+    this.dismissed.set(false);
+    if (all) this.facade.syncAll();
+    else this.facade.syncRecent();
+  }
+
+  protected analyze(matchId: string): void {
+    this.dismissed.set(false);
+    this.facade.analyze(matchId);
+  }
+
+  protected queueName(queueId: number): string {
+    return QUEUE_NAMES[queueId] ?? `Queue ${queueId}`;
+  }
+
+  protected duration(seconds: number | null): string {
+    return seconds === null ? '—' : formatGameTime(seconds * 1000);
+  }
+
+  protected jobState(row: MatchRow): string {
+    return row.job?.status ?? (row.report ? 'succeeded' : 'idle');
+  }
+}

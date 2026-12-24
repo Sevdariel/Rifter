@@ -1,0 +1,5 @@
+<header>
+  <span class="brand">{{ brand() }}</span>
+  <nav [attr.aria-label]="label()"><ng-content /></nav>
+  <span class="meta"><ng-content select="[rifNavigationMeta]" /></span>
+</header>

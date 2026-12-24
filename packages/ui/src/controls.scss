@@ -1,0 +1,52 @@
+rif-input :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--rt-space-8) var(--rt-space-12);
+  font: inherit;
+  color: var(--rt-color-text-primary);
+  background: var(--rt-color-control-fill);
+  border: var(--rt-border-width-default) solid var(--rt-color-control-border);
+  border-radius: var(--rt-radius-sm);
+}
+rif-input :is(input, select):hover:not(:disabled) {
+  background: var(--rt-color-surface-hover);
+}
+rif-input input::placeholder,
+rif-input select:invalid {
+  color: var(--rt-color-text-muted);
+}
+rif-input :is(input, select):disabled {
+  background: var(--rt-color-action-disabled-fill);
+  color: var(--rt-color-text-disabled);
+  border-color: var(--rt-color-border-subtle);
+  opacity: 1;
+}
+rif-input :is(input, select)[aria-invalid='true'] {
+  border-color: var(--rt-color-control-border-error);
+}
+rif-input :is(input, select):focus-visible {
+  border-color: var(--rt-color-control-border-focus);
+  outline: var(--rt-border-width-default) solid var(--rt-color-focus-ring);
+  outline-offset: var(--rt-radius-xs);
+}
+rif-table :is(th, td) {
+  padding: var(--rt-space-8) var(--rt-space-12);
+  border-bottom: var(--rt-border-width-default) solid var(--rt-color-border-subtle);
+}
+rif-table th {
+  background: var(--rt-color-surface-raised);
+  border-color: var(--rt-color-border-default);
+  color: var(--rt-color-text-muted);
+  font-size: var(--rt-font-size-xs);
+}
+rif-table tbody tr:hover {
+  background: var(--rt-color-surface-hover);
+}
+rif-table tbody tr[data-selected='true'] {
+  background: var(--rt-color-surface-selected);
+  outline: var(--rt-border-width-default) solid var(--rt-color-status-info-border);
+  outline-offset: calc(-1 * var(--rt-border-width-default));
+}
+rif-table tbody:last-child tr:last-child td {
+  border-bottom: 0;
+}

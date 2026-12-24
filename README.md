@@ -5,7 +5,7 @@ AI coaching for League of Legends. Rifter analyzes your own games and produces a
 ## Status
 
 Local pipeline working end to end: match sync from Riot, queued LLM analysis via Ollama,
-persisted coaching reports, and a dev-only web harness to drive them. See `docs/roadmap.md`
+persisted coaching reports, and web views for match history and coaching. See `docs/roadmap.md`
 for the MVP plan and backlog.
 
 ## Architecture
@@ -70,7 +70,7 @@ pnpm --filter @rifter/api db:migrate                    # apply migrations (expl
 pnpm -C apps/api start:dev    # http://127.0.0.1:3000/health
 ```
 
-### 4. Web dev harness
+### 4. Web app
 
 ```bash
 cp apps/web/public/config.json apps/web/public/config.local.json
@@ -80,15 +80,17 @@ Set `apiToken` in `config.local.json` (gitignored) to the same value as
 `API_AUTH_TOKEN` in `apps/api/.env`, then:
 
 ```bash
-pnpm -C apps/web start    # http://localhost:4200/dev/matches
+pnpm -r build             # builds the shared workspaces before the web app
+pnpm -C apps/web start    # http://localhost:4200/matches
 ```
 
 ### 5. Use it
 
-On `/dev/matches`: **Sync recent 5** fetches your latest matches from Riot,
+On `/matches`: **Sync recent 5** fetches your latest matches from Riot,
 **Analyze** enqueues a local LLM analysis (first run pulls the model into
-Ollama — watch progress in the API logs), and the **Report** link opens the
-generated coaching report. Details: `docs/dev-harness.md`.
+Ollama — watch progress in the API logs), and **View report** opens the
+generated coaching report. See [Matches](docs/matches.md) and [Reports](docs/reports.md).
+Use [Developer tools](docs/dev-harness.md) for raw data and diagnostics.
 
 ### Full stack in Docker / tests
 

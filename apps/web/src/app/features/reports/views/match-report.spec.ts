@@ -1,0 +1,138 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { NormalizedMatch } from '@rifter/analysis';
+import { NEVER, of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+
+import { MatchesApi } from '../../matches/api/matches-api';
+import { ReportsApi } from '../api/reports-api';
+import type { ReportDetail } from '../models/reports-api.model';
+import { MatchReport } from './match-report';
+
+const DETAIL: ReportDetail = {
+  matchId: 'EUW1_1',
+  dataTier: 'basic',
+  locale: 'en',
+  contractVersion: 1,
+  promptVersion: 1,
+  modelDigest: 'model',
+  summary: 'Report summary',
+  gameCreationMs: 1_700_000_000_000,
+  updatedAt: '2026-12-20T00:00:00.000Z',
+  report: {
+    summary: 'Coaching text',
+    topPriority: 1,
+    metadata: {
+      matchId: 'EUW1_1',
+      patch: '16.24',
+      contractVersion: 1,
+      promptVersion: 1,
+      modelDigest: 'model',
+      locale: 'en',
+      dataTier: 'basic',
+    },
+    moments: [
+      { label: 'First moment', mistake: 'Stayed mid', fix: 'Reset', t_start: 3000, t_end: 18000 },
+      {
+        label: 'Second moment',
+        mistake: 'Arrived late',
+        fix: 'Group early',
+        t_start: 9000,
+        t_end: 24000,
+      },
+    ],
+  },
+};
+const MATCH: Pick<NormalizedMatch, 'participants' | 'gameDurationMs'> = {
+  gameDurationMs: 1800000,
+  participants: [
+    {
+      participantId: 1,
+      team: 'blue',
+      championId: 103,
+      championName: 'Ahri',
+      position: 'MIDDLE',
+      isTarget: true,
+      win: true,
+      stats: {
+        kills: 8,
+        deaths: 3,
+        assists: 11,
+        visionScore: 25,
+        damageDealtToChampions: 9000,
+        wardsPlaced: 7,
+        controlWardsPlaced: 2,
+        goldEarned: 14000,
+        champLevel: 15,
+      },
+    },
+  ],
+};
+
+function setup(getReport = vi.fn(() => of(DETAIL)), getMatch = vi.fn(() => of(MATCH))) {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      { provide: ReportsApi, useValue: { getReport } },
+      { provide: MatchesApi, useValue: { getMatch } },
+    ],
+  });
+  const fixture = TestBed.createComponent(MatchReport);
+  fixture.componentRef.setInput('matchId', 'EUW1_1');
+  fixture.detectChanges();
+  return { fixture, host: fixture.nativeElement as HTMLElement, getReport, getMatch };
+}
+
+describe('MatchReport', () => {
+  it('loads the route match, highlights the declared priority and shows player metrics', async () => {
+    const { fixture, host, getReport, getMatch } = setup();
+    await fixture.whenStable();
+    expect(getReport).toHaveBeenCalledWith('EUW1_1');
+    expect(getMatch).toHaveBeenCalledWith('EUW1_1');
+    expect(host.querySelector('.priority')?.textContent).toContain('Second moment');
+    expect(host.textContent).toContain('First moment');
+    expect(host.textContent).toContain('8 / 3 / 11');
+    expect(host.textContent).toContain('Ahri');
+    expect(host.querySelector('a')?.getAttribute('href')).toBe('/matches');
+    expect(host.textContent).not.toContain('Raw report JSON');
+  });
+
+  it('keeps the coaching report when optional match metrics fail', async () => {
+    const { fixture, host } = setup(
+      undefined,
+      vi.fn(() => throwError(() => new Error('offline'))),
+    );
+    await fixture.whenStable();
+    expect(host.textContent).toContain('Match metrics are unavailable.');
+    expect(host.textContent).toContain('Coaching text');
+  });
+
+  it('shows a loading message before the report arrives', () => {
+    const { host } = setup(vi.fn(() => NEVER));
+    expect(host.querySelector('[role=status]')?.textContent).toContain('Loading report');
+  });
+
+  it('renders the empty moments state', async () => {
+    const { fixture, host } = setup(
+      vi.fn(() =>
+        of({
+          ...DETAIL,
+          report: { ...DETAIL.report, moments: [], topPriority: undefined },
+        }),
+      ),
+    );
+    await fixture.whenStable();
+    expect(host.textContent).toContain('No coaching moments');
+    expect(host.querySelector('.priority')).toBeNull();
+  });
+
+  it('offers a retry when report loading fails', async () => {
+    const getReport = vi.fn(() => throwError(() => new Error('offline')));
+    const { fixture, host } = setup(getReport);
+    await fixture.whenStable();
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('Report unavailable');
+    host.querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(getReport).toHaveBeenCalledTimes(2);
+  });
+});

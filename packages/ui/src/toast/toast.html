@@ -1,0 +1,18 @@
+<div class="copy" [attr.role]="tone() === 'error' ? 'alert' : 'status'">
+  <strong>{{ title() }}</strong><span>{{ message() }}</span>
+</div>
+<div class="actions">
+  @if (tone() === 'error' && retryLabel()) {
+  <button
+    rifButton
+    size="sm"
+    type="button"
+    [loading]="retrying()"
+    [attr.aria-label]="retryLabel()"
+    (click)="retried.emit()"
+  >
+    {{ retryText() }}
+  </button>
+  }
+  <button rifButton size="sm" type="button" [attr.aria-label]="dismissLabel()" (click)="dismissed.emit()">×</button>
+</div>

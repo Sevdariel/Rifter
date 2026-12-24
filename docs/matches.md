@@ -2,7 +2,13 @@
 
 The `matches` slice keeps an immutable local cache of the authenticated
 player's own games from Riot's Match-V5 API. Analysis, reports, and the web
-dev-harness all read from this cache — Riot is only ever hit during a sync.
+views all read from this cache — Riot is only ever hit during a sync.
+
+On `/matches`, sync your five latest games or start a background sync of your
+match history. Search by match ID or queue name, filter by queue and analysis
+status, then select **Analyze**, **Retry**, or **View report** on a row.
+The product view and `/dev/matches` use the same match-list facade and API
+services; the facade joins match, report, and job records and polls for updates.
 
 ## Endpoints
 

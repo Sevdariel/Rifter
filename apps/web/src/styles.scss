@@ -1,5 +1,12 @@
-/* Dev-harness global chrome — the product design system lands with M4. */
+@use '@rifter/design-tokens/tokens.css';
+@use '@rifter/ui/src/controls';
+
 body {
   margin: 0;
-  background: #0f1117;
+  background: var(--rt-color-surface-page);
+  color: var(--rt-color-text-primary);
+  font:
+    var(--rt-font-size-sm) / var(--rt-font-line-height-sm) var(--rt-font-family-sans),
+    system-ui,
+    sans-serif;
 }

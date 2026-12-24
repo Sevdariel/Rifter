@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
+import type { NormalizedMatch } from '@rifter/analysis';
 import type { Observable } from 'rxjs';
 
 import { AppConfig } from '../../config/services/app-config';
@@ -13,6 +14,12 @@ export class MatchesApi {
 
   public listMatches(): Observable<MatchSummary[]> {
     return this.httpClient.get<MatchSummary[]>(`${this.config.apiBaseUrl}/matches`);
+  }
+
+  public getMatch(matchId: string): Observable<NormalizedMatch> {
+    return this.httpClient.get<NormalizedMatch>(
+      `${this.config.apiBaseUrl}/matches/${encodeURIComponent(matchId)}`,
+    );
   }
 
   public syncRecent(count: number): Observable<SyncRecentResult> {

@@ -1,0 +1,214 @@
+<main>
+  <header class="heading">
+    <div>
+      <p class="eyebrow" i18n>01 / Match history</p>
+      <h1 i18n>Your matches</h1>
+      <p i18n>Bring in recent games and turn the ones that matter into coaching reports.</p>
+    </div>
+    <div class="actions">
+      <button
+        rifButton
+        variant="primary"
+        type="button"
+        [disabled]="loading() || facade.busy() || syncing()"
+        (click)="sync(false)"
+        i18n
+      >
+        Sync recent 5
+      </button>
+      <button
+        rifButton
+        type="button"
+        [disabled]="loading() || facade.busy() || syncing()"
+        (click)="syncDialog.open()"
+        i18n
+      >
+        Sync all
+      </button>
+    </div>
+  </header>
+
+  @if (syncing()) {
+    <p class="sync-status" role="status">
+      <rif-spinner size="sm" /> <span i18n>Syncing matches…</span>
+    </p>
+  }
+  @if (hasError() && !dismissed()) {
+    <rif-toast
+      tone="error"
+      title="Error"
+      i18n-title
+      message="An operation did not complete. Try refreshing the match history."
+      i18n-message
+      dismissLabel="Dismiss match history error"
+      i18n-dismissLabel
+      retryLabel="Refresh match history"
+      i18n-retryLabel
+      [retrying]="loading()"
+      (retried)="load()"
+      (dismissed)="dismissed.set(true)"
+    />
+  }
+
+  <rif-panel class="filters">
+    <rif-input label="Search matches" i18n-label controlId="match-search">
+      <input
+        id="match-search"
+        #searchBox
+        type="search"
+        placeholder="Match ID or queue"
+        i18n-placeholder
+        [value]="search()"
+        (input)="search.set(searchBox.value)"
+      />
+    </rif-input>
+    <rif-input label="Queue" i18n-label controlId="queue-filter">
+      <select id="queue-filter" #queueFilter (change)="queue.set(queueFilter.value)">
+        <option value="" i18n>All queues</option>
+        @for (queueId of queues(); track queueId) {
+          <option [value]="queueId">{{ queueName(queueId) }}</option>
+        }
+      </select>
+    </rif-input>
+    <rif-input label="Analysis" i18n-label controlId="analysis-filter">
+      <select id="analysis-filter" #statusFilter (change)="status.set(statusFilter.value)">
+        <option value="" i18n>All states</option>
+        <option value="idle" i18n>Not analyzed</option>
+        <option value="queued" i18n>Queued</option>
+        <option value="running" i18n>Analyzing</option>
+        <option value="succeeded" i18n>Ready</option>
+        <option value="failed" i18n>Failed</option>
+      </select>
+    </rif-input>
+  </rif-panel>
+
+  @if (!loading() && facade.error() && !facade.rows().length) {
+    <rif-panel class="empty">
+      <h2 i18n>Match history unavailable</h2>
+      <p i18n>Refresh the list to try again.</p>
+      <button rifButton type="button" (click)="load()" i18n>Refresh</button>
+    </rif-panel>
+  } @else {
+    <rif-table
+      label="Match history"
+      i18n-label
+      [columns]="6"
+      [state]="loading() ? 'loading' : rows().length ? 'populated' : 'empty'"
+      emptyTitle="No matches to show"
+      i18n-emptyTitle
+      emptyDescription="Sync recent matches or change your filters to see more games."
+      i18n-emptyDescription
+      loadingLabel="Loading matches…"
+      i18n-loadingLabel
+    >
+      <thead>
+        <tr>
+          <th scope="col" i18n>Match</th>
+          <th scope="col" i18n>Played</th>
+          <th scope="col" i18n>Length</th>
+          <th scope="col" i18n>Data tier</th>
+          <th scope="col" i18n>Analysis</th>
+          <th scope="col" i18n>Action</th>
+        </tr>
+      </thead>
+      @if (!loading() && rows().length) {
+        <tbody>
+          @for (row of rows(); track row.match.matchId) {
+            <tr>
+              <td>
+                <strong>{{ queueName(row.match.queueId) }}</strong
+                ><small>{{ row.match.matchId }}</small>
+              </td>
+              <td>
+                {{
+                  row.match.gameCreationMs === null
+                    ? '—'
+                    : (row.match.gameCreationMs | date: 'medium')
+                }}
+              </td>
+              <td class="mono">{{ duration(row.match.gameDurationSec) }}</td>
+              <td><rif-badge [variant]="row.report?.dataTier ?? 'basic'" /></td>
+              <td>
+                @switch (jobState(row)) {
+                  @case ('queued') {
+                    <rif-badge variant="queued" label="Queued" i18n-label />
+                  }
+                  @case ('running') {
+                    <rif-badge variant="running" label="Analyzing" i18n-label />
+                  }
+                  @case ('succeeded') {
+                    <rif-badge variant="succeeded" label="Ready" i18n-label />
+                  }
+                  @case ('failed') {
+                    <rif-badge variant="failed" label="Failed" i18n-label />
+                  }
+                  @default {
+                    <span i18n>Not analyzed</span>
+                  }
+                }
+              </td>
+              <td>
+                <div class="actions">
+                  @if (row.report) {
+                    <a rifButton size="sm" [routerLink]="['/reports', row.match.matchId]" i18n
+                      >View report</a
+                    >
+                  }
+                  @if (row.job?.status === 'failed') {
+                    <button
+                      rifButton
+                      size="sm"
+                      type="button"
+                      [disabled]="facade.busy()"
+                      (click)="analyze(row.match.matchId)"
+                      i18n
+                    >
+                      Retry
+                    </button>
+                  } @else if (row.job?.status === 'queued' || row.job?.status === 'running') {
+                    <button
+                      rifButton
+                      size="sm"
+                      type="button"
+                      [loading]="row.job.status === 'running'"
+                      disabled
+                      i18n
+                    >
+                      Pending
+                    </button>
+                  } @else if (!row.report) {
+                    <button
+                      rifButton
+                      size="sm"
+                      type="button"
+                      [disabled]="facade.busy()"
+                      (click)="analyze(row.match.matchId)"
+                      i18n
+                    >
+                      Analyze
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      }
+    </rif-table>
+  }
+  <p class="tier-note" i18n>
+    <strong>Basic</strong> uses Match-V5 data. <strong>Full</strong> requires a parsed replay.
+  </p>
+</main>
+<rif-modal #syncDialog title="Sync all matches?" i18n-title titleId="sync-all-title">
+  <p i18n>
+    Rifter will look for games that have not been imported. This can take longer than syncing recent
+    games.
+  </p>
+  <div rifModalActions class="actions">
+    <button rifButton type="button" autofocus (click)="syncDialog.close()" i18n>Cancel</button>
+    <button rifButton variant="primary" type="button" (click)="syncDialog.close(); sync(true)" i18n>
+      Sync all
+    </button>
+  </div>
+</rif-modal>
