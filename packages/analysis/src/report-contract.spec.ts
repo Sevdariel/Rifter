@@ -4,12 +4,12 @@ import type { AnalysisReport, MomentCandidate } from './report-contract.js';
 import {
   REPORT_CONTRACT_VERSION,
   analysisReportSchema,
-  llmOutputJsonSchema,
+  buildLlmOutputJsonSchema,
   llmOutputSchema,
   momentCandidateSchema,
 } from './report-contract.js';
 
-const validLlmOutput = {
+const reportContent = {
   summary: 'Dobre wczesne tempo, ale dwie samotne śmierci przed smokami.',
   topPriority: 0,
   moments: [
@@ -23,8 +23,13 @@ const validLlmOutput = {
   ],
 };
 
+const validLlmOutput = {
+  ...reportContent,
+  moments: reportContent.moments.map(({ label, mistake, fix }) => ({ candidateIndex: 0, label, mistake, fix })),
+};
+
 const validReport: AnalysisReport = {
-  ...validLlmOutput,
+  ...reportContent,
   metadata: {
     matchId: 'EUW1_123456789',
     patch: '26.21',
@@ -42,21 +47,21 @@ describe('llmOutputSchema', () => {
   });
 
   it('rejects a moment with t_start > t_end', () => {
-    const output = structuredClone(validLlmOutput);
+    const output = structuredClone(validReport);
     output.moments[0]!.t_start = 660_000;
     output.moments[0]!.t_end = 612_000;
+    expect(analysisReportSchema.safeParse(output).success).toBe(false);
+  });
+
+  it('rejects non-integer candidate indices', () => {
+    const output = structuredClone(validLlmOutput);
+    output.moments[0]!.candidateIndex = 0.5;
     expect(llmOutputSchema.safeParse(output).success).toBe(false);
   });
 
-  it('rejects non-integer timestamps', () => {
+  it('rejects negative candidate indices', () => {
     const output = structuredClone(validLlmOutput);
-    output.moments[0]!.t_start = 612.5;
-    expect(llmOutputSchema.safeParse(output).success).toBe(false);
-  });
-
-  it('rejects negative timestamps', () => {
-    const output = structuredClone(validLlmOutput);
-    output.moments[0]!.t_start = -1;
+    output.moments[0]!.candidateIndex = -1;
     expect(llmOutputSchema.safeParse(output).success).toBe(false);
   });
 
@@ -93,17 +98,29 @@ describe('analysisReportSchema', () => {
   });
 });
 
-describe('llmOutputJsonSchema', () => {
+describe('buildLlmOutputJsonSchema', () => {
   it('excludes pipeline-owned metadata from the LLM-facing schema', () => {
-    const properties = (llmOutputJsonSchema as { properties?: object }).properties;
+    const properties = buildLlmOutputJsonSchema(1).properties;
     expect(properties).not.toHaveProperty('metadata');
   });
 
   it('exposes the coached fields', () => {
-    const properties = (llmOutputJsonSchema as { properties?: object }).properties;
+    const properties = buildLlmOutputJsonSchema(1).properties;
     expect(properties).toHaveProperty('summary');
     expect(properties).toHaveProperty('moments');
     expect(properties).toHaveProperty('topPriority');
+  });
+
+  it('restricts generation to shown candidate indices and excludes timestamps', () => {
+    expect(buildLlmOutputJsonSchema(3)).toHaveProperty('properties.moments.items.properties.candidateIndex', {
+      type: 'integer',
+      minimum: 0,
+      maximum: 2,
+      description: expect.any(String),
+    });
+    expect(buildLlmOutputJsonSchema(3)).not.toHaveProperty('properties.moments.items.properties.t_start');
+    expect(buildLlmOutputJsonSchema(3)).not.toHaveProperty('properties.moments.items.properties.t_end');
+    expect(buildLlmOutputJsonSchema(0)).toHaveProperty('properties.moments.maxItems', 0);
   });
 });
 

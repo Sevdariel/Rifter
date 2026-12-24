@@ -1,0 +1,7 @@
+@use '../field';
+
+@include field.base('input');
+
+input::placeholder {
+  color: var(--rt-color-text-muted);
+}

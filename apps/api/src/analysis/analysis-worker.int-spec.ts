@@ -1,6 +1,7 @@
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import type { ConfigService } from "@nestjs/config";
 import type { AnalysisResult, MatchV5Match, MatchV5Timeline, NormalizedMatch } from "@rifter/analysis";
+import { PROMPT_VERSION } from "@rifter/analysis";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -43,7 +44,7 @@ const analysisResult: AnalysisResult = {
       matchId: MATCH_ID,
       patch: "15.1",
       contractVersion: 1,
-      promptVersion: 2,
+      promptVersion: PROMPT_VERSION,
       modelDigest: "sha256:aa",
       locale: "en",
       dataTier: "basic",
@@ -104,7 +105,7 @@ describe("analysis worker integration (testcontainers)", () => {
       puuid: PUUID,
       matchId: MATCH_ID,
       contractVersion: 1,
-      promptVersion: 2,
+      promptVersion: PROMPT_VERSION,
     });
 
     await worker.tick();
@@ -132,7 +133,7 @@ describe("analysis worker integration (testcontainers)", () => {
       puuid: PUUID,
       matchId: MATCH_ID_2,
       contractVersion: 1,
-      promptVersion: 2,
+      promptVersion: PROMPT_VERSION,
     });
 
     await worker.tick();

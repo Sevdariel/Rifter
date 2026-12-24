@@ -1,0 +1,14 @@
+@if (title() || subtitle()) {
+<div class="panel-header">
+  @if (title()) { @if (interactive) {
+  <span class="panel-title">{{ title() }}</span>
+  } @else if (headingLevel() === 3) {
+  <h3 class="panel-title">{{ title() }}</h3>
+  } @else {
+  <h2 class="panel-title">{{ title() }}</h2>
+  } } @if (subtitle()) {
+  <span class="panel-subtitle">{{ subtitle() }}</span>
+  }
+</div>
+}
+<ng-content />

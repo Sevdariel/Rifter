@@ -16,13 +16,12 @@ import {
  *
  * Input is curated facts only: match context, metrics, moment candidates,
  * and the timeline events inside each candidate window. Participants are
- * described by team/position/champion — never identity. Candidates carry
- * raw `t_start`/`t_end` in milliseconds because snap validation requires
- * the LLM to echo them verbatim.
+ * described by team/position/champion — never identity. Candidates are
+ * numbered for selection; their exact windows stay in the pipeline.
  */
 
 /** Active prompt version; bump when the active `prompts/v<N>.md` changes. */
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
 
 /**
  * Maximum candidates sent to the model — keeps the prompt inside the
@@ -133,10 +132,11 @@ Gold diff at 15 min: ${metrics.goldDiffAt15 ?? 'unavailable'}
 Deaths: ${metrics.deaths.length} (early ${metrics.deathPhases.early}, mid ${metrics.deathPhases.mid}, late ${metrics.deathPhases.late})
 Objective participation: ${metrics.objectives.participated}/${metrics.objectives.teamObjectives} of team objectives${metrics.objectives.share === null ? ' (share unavailable)' : ` (${pct(metrics.objectives.share)})`}`);
 
-  const shown = [...candidates]
+  const selectable = candidates.filter((c) => c.t_start < c.t_end && c.t_end <= match.gameDurationMs);
+  const shown = selectable
     .sort((a, b) => a.t_start - b.t_start || a.anchorEventId.localeCompare(b.anchorEventId))
     .slice(0, MAX_PROMPT_CANDIDATES);
-  const omitted = candidates.length - shown.length;
+  const omitted = selectable.length - shown.length;
   const candidateLines = shown.map((c, i) => {
     const windowEvents = match.events.filter((e) => e.event.timestampMs >= c.t_start && e.event.timestampMs <= c.t_end);
     const lines = windowEvents.flatMap((e) => {
@@ -144,10 +144,10 @@ Objective participation: ${metrics.objectives.participated}/${metrics.objectives
       return line === null ? [] : [`  - ${line}`];
     });
     const kind = c.kind === 'teamfight' ? 'teamfight (kill cluster)' : c.kind;
-    return `[${i}] ${kind} ${mmss(c.t_start)}–${mmss(c.t_end)}  t_start=${c.t_start} t_end=${c.t_end}\n${lines.join('\n')}`;
+    return `[${i}] ${kind} ${mmss(c.t_start)}–${mmss(c.t_end)}\n${lines.join('\n')}`;
   });
   const omittedNote = omitted > 0 ? `\n\n(${omitted} further candidates omitted to fit the prompt budget)` : '';
-  sections.push(`## Moment candidates\n${candidateLines.join('\n\n')}${omittedNote}`);
+  sections.push(`## Moment candidates\n${candidateLines.join('\n\n') || 'None.'}${omittedNote}`);
 
   // Language directive sits last: recency position keeps small models from
   // drifting back to English over a long candidates section.

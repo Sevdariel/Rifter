@@ -20,5 +20,7 @@ Follow repository-root `AGENTS.md` and `.devin/rules/frontend.md` for scope and 
 - Put `:host` styles in the component's own `.scss` file, not in `host` metadata.
 - Attach exactly one `.scss` file per component via `styleUrl`.
 - Shared design tokens (colors, spacing, typography, radii, and borders) live in `packages/design-tokens` and are consumed through generated artifacts by both apps. Do not hardcode token values in app styles.
+- Define token-based defaults for base HTML elements (`h1`, `h2`, `h3`, `p`, etc.) in global styles. Do not override base element styles in a component or view; use classes for specific roles and layouts.
+- Views do not override the appearance or states of design-system controls from `packages/ui`.
 - The desktop app renders in the OS webview (WebView2 on Windows, WKWebView on macOS). Avoid CSS features unsupported by the minimum supported WKWebView version; verify support before use.
 - After any markup refactor that removes or replaces classes/components, grep the removed class names across all SCSS files and delete or retarget dead selectors in the same change.

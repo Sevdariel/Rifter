@@ -4,7 +4,7 @@ import type { NormalizedMatch } from './normalized-match.js';
 import { AnalysisError, type OllamaUsage } from './ollama-client.js';
 import { buildPrompt } from './prompt-builder.js';
 import {
-  llmOutputJsonSchema,
+  buildLlmOutputJsonSchema,
   REPORT_CONTRACT_VERSION,
   type AnalysisReport,
   type ReportLocale,
@@ -98,6 +98,7 @@ export async function analyzeMatch(input: AnalyzeMatchInput, deps: AnalyzeMatchD
   const { candidates } = detectMoments(match);
   const t2 = now();
   const built = buildPrompt({ match, metrics, candidates, locale, template: deps.template });
+  const format = buildLlmOutputJsonSchema(built.shownCandidates.length);
   const t3 = now();
 
   const ctx: ReportValidationContext = {
@@ -124,7 +125,7 @@ export async function analyzeMatch(input: AnalyzeMatchInput, deps: AnalyzeMatchD
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     const g0 = now();
-    const generated = await deps.generate({ prompt, format: llmOutputJsonSchema });
+    const generated = await deps.generate({ prompt, format });
     llmMs += now() - g0;
     usage = usagePlus(usage, generated.usage);
     lastOutput = generated.text;

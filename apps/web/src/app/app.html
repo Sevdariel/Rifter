@@ -1,8 +1,27 @@
-<header class="app-header">
-  <span class="brand">Rifter</span>
-  <nav>
-    <a routerLink="/dev/matches" routerLinkActive="active">Matches</a>
-  </nav>
-  <span class="env">dev</span>
-</header>
+<rif-navigation>
+  <a
+    rifNavigationItem
+    routerLink="/matches"
+    routerLinkActive
+    #matches="routerLinkActive"
+    [current]="matches.isActive"
+    label="Matches"
+    i18n-label
+  ></a>
+  <a
+    rifNavigationItem
+    routerLink="/dev"
+    routerLinkActive
+    #dev="routerLinkActive"
+    [current]="dev.isActive"
+    label="Developer tools"
+    i18n-label
+  ></a>
+  <span rifNavigationMeta i18n>Post-game coaching</span>
+</rif-navigation>
 <router-outlet />
+<footer i18n>
+  Rifter is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or
+  anyone officially involved in producing or managing Riot Games properties. Riot Games and all
+  associated properties are trademarks or registered trademarks of Riot Games, Inc.
+</footer>

@@ -1,0 +1,15 @@
+<label [attr.for]="controlId">{{ label() }}</label>
+<input
+  #control
+  [id]="controlId"
+  [type]="type()"
+  [placeholder]="placeholder()"
+  [value]="value()"
+  [disabled]="disabled()"
+  [attr.aria-invalid]="error() ? 'true' : null"
+  [attr.aria-describedby]="error() ? controlId + '-error' : null"
+  (input)="value.set(control.value)"
+/>
+@if (error()) {
+<small [id]="controlId + '-error'">{{ error() }}</small>
+}

@@ -1,0 +1,35 @@
+:host {
+  display: inline-block;
+  white-space: nowrap;
+  border-radius: var(--rt-radius-xs);
+  padding: var(--rt-space-4) var(--rt-space-8);
+  background: var(--fill, var(--rt-color-surface-raised));
+  border: var(--rt-border-width-default) solid var(--edge, var(--rt-color-border-default));
+  color: var(--ink, var(--rt-color-text-secondary));
+  font-size: var(--rt-font-size-xs);
+  line-height: var(--rt-font-line-height-xs);
+  font-weight: var(--rt-font-weight-semibold);
+}
+:host([data-variant='full']),
+:host([data-variant='running']) {
+  --fill: var(--rt-color-status-info-fill);
+  --edge: var(--rt-color-status-info-border);
+  --ink: var(--rt-color-status-info-text);
+}
+:host([data-variant='succeeded']),
+:host([data-variant='win']) {
+  --fill: var(--rt-color-status-success-fill);
+  --edge: var(--rt-color-status-success-border);
+  --ink: var(--rt-color-status-success-text);
+}
+:host([data-variant='failed']),
+:host([data-variant='loss']) {
+  --fill: var(--rt-color-status-error-fill);
+  --edge: var(--rt-color-status-error-border);
+  --ink: var(--rt-color-status-error-text);
+}
+:host([data-variant='top']) {
+  --fill: var(--rt-color-status-important-fill);
+  --edge: var(--rt-color-status-important-border);
+  --ink: var(--rt-color-status-important-text);
+}

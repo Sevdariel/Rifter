@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+.table-wrap {
+  overflow: auto;
+  background: var(--rt-color-surface-panel);
+  border: var(--rt-border-width-default) solid var(--rt-color-border-subtle);
+  border-radius: var(--rt-radius-md);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+td {
+  padding: var(--rt-space-8) var(--rt-space-12);
+  text-align: center;
+}
+p {
+  margin: var(--rt-space-4) 0;
+  color: var(--rt-color-text-secondary);
+}
+[role='status'] {
+  color: var(--rt-color-status-info-text);
+}
+.skeleton {
+  display: block;
+  height: var(--rt-space-12);
+  background: var(--rt-color-surface-raised);
+  border-radius: var(--rt-radius-xs);
+}

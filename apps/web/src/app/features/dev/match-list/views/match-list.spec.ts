@@ -4,8 +4,8 @@ import { signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AppConfig } from '../../../config/services/app-config';
-import { MatchListFacade } from '../facades/match-list.facade';
-import type { MatchRow } from '../models/match-list.model';
+import { MatchHistoryFacade } from '../../../matches/facades/match-history.facade';
+import type { MatchRow } from '../../../matches/models/match-list.model';
 import { MatchList } from './match-list';
 
 const ROW: MatchRow = {
@@ -61,7 +61,7 @@ async function setup(facade: ReturnType<typeof fakeFacade>, isConfigured = true)
   await TestBed.configureTestingModule({
     imports: [MatchList],
     providers: [
-      { provide: MatchListFacade, useValue: facade },
+      { provide: MatchHistoryFacade, useValue: facade },
       { provide: AppConfig, useValue: { isConfigured } },
       provideRouter([]),
     ],

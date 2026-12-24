@@ -1,0 +1,11 @@
+@use '../field';
+
+@include field.base('select');
+
+select[data-placeholder='true']:not(:disabled) {
+  color: var(--rt-color-text-muted);
+}
+
+option {
+  color: var(--rt-color-text-primary);
+}

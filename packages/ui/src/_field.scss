@@ -1,0 +1,44 @@
+@mixin base($control) {
+  :host {
+    display: grid;
+    gap: var(--rt-space-4);
+    color: var(--rt-color-text-secondary);
+  }
+
+  #{$control} {
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--rt-space-8) var(--rt-space-12);
+    font: inherit;
+    color: var(--rt-color-text-primary);
+    background: var(--rt-color-control-fill);
+    border: var(--rt-border-width-default) solid var(--rt-color-control-border);
+    border-radius: var(--rt-radius-sm);
+
+    &:hover:not(:disabled) {
+      background: var(--rt-color-surface-hover);
+    }
+
+    &:focus-visible {
+      border-color: var(--rt-color-control-border-focus);
+      outline: var(--rt-border-width-default) solid var(--rt-color-focus-ring);
+      outline-offset: var(--rt-radius-xs);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--rt-color-control-border-error);
+    }
+
+    &:disabled {
+      background: var(--rt-color-action-disabled-fill);
+      color: var(--rt-color-text-disabled);
+      border-color: var(--rt-color-border-subtle);
+      opacity: 1;
+    }
+  }
+
+  small {
+    color: var(--rt-color-status-error-text);
+    font-size: var(--rt-font-size-xs);
+  }
+}

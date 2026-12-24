@@ -53,13 +53,15 @@ describe('golden pipeline', () => {
       const llmOutput: LlmOutput = {
         summary: 'Golden fake summary.',
         topPriority: candidates.length > 0 ? 0 : undefined,
-        moments: candidates.slice(0, 3).map((c) => ({
-          t_start: c.t_start,
-          t_end: c.t_end,
-          label: `fake ${c.kind}`,
-          mistake: 'fake mistake',
-          fix: 'fake fix',
-        })),
+        moments: candidates
+          .filter((c) => c.t_start < c.t_end)
+          .slice(0, 3)
+          .map((c, candidateIndex) => ({
+            candidateIndex,
+            label: `fake ${c.kind}`,
+            mistake: 'fake mistake',
+            fix: 'fake fix',
+          })),
       };
       const generate = vi.fn(async (req: { prompt: string; format: Record<string, unknown> }) => {
         expect(req.prompt.length).toBeGreaterThan(0);
@@ -107,18 +109,20 @@ describe('golden pipeline', () => {
     const llmOutput: LlmOutput = {
       summary: 's',
       topPriority: 0,
-      moments: candidates.slice(0, 2).map((c) => ({
-        t_start: c.t_start,
-        t_end: c.t_end,
+      moments: candidates.slice(0, 2).map((_, candidateIndex) => ({
+        candidateIndex,
         label: 'l',
         mistake: 'm',
         fix: 'f',
       })),
     };
-    const generate = vi.fn(async () => ({
-      text: JSON.stringify(llmOutput),
-      usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
-    }));
+    const generate = vi.fn(async ({ prompt }: { prompt: string }) => {
+      expect(prompt.length).toBeGreaterThan(0);
+      return {
+        text: JSON.stringify(llmOutput),
+        usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+      };
+    });
     const deps = { template: TEMPLATE, generate, modelDigest: DIGEST, maxRetries: 0 };
     const a = await analyzeMatch({ match, locale: 'en' }, deps);
     const b = await analyzeMatch({ match, locale: 'en' }, deps);

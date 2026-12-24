@@ -1,0 +1,28 @@
+<div class="table-wrap">
+  <table [attr.aria-label]="label()">
+    <ng-content select="thead" />
+    <ng-content select="tbody" />
+    @if (state() !== 'populated') {
+    <tbody>
+      @if (state() === 'loading') {
+      <tr>
+        <td [attr.colspan]="columns()">
+          <span role="status"><rif-spinner /> {{ loadingLabel() }}</span>
+        </td>
+      </tr>
+      @for (row of [0,1]; track row) {
+      <tr aria-hidden="true">
+        <td [attr.colspan]="columns()"><span class="skeleton"></span></td>
+      </tr>
+      } } @else {
+      <tr>
+        <td [attr.colspan]="columns()">
+          <strong>{{ emptyTitle() }}</strong>
+          <p>{{ emptyDescription() }}</p>
+        </td>
+      </tr>
+      }
+    </tbody>
+    }
+  </table>
+</div>
