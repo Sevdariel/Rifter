@@ -13,6 +13,7 @@ import { MatchesModule } from "./matches/matches.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { ReportsModule } from "./reports/reports.module";
 import { SharedModule } from "./shared/shared.module";
+import { StorageModule } from "./storage/storage.module";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { SharedModule } from "./shared/shared.module";
     MatchesModule,
     ObservabilityModule,
     ReportsModule,
+    StorageModule,
   ],
   // Throttle first, then authenticate.
   providers: [

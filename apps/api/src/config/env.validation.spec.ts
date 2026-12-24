@@ -5,6 +5,15 @@ import { validateEnv } from "./env.validation";
 const BASE = { API_AUTH_TOKEN: "test-token-123456" };
 
 describe("validateEnv", () => {
+  it("validates optional S3 configuration", () => {
+    expect(validateEnv(BASE).S3_BUCKET).toBeUndefined();
+    const env = validateEnv({ ...BASE, S3_BUCKET: "rifter-replays", S3_ENDPOINT: "http://minio:9000" });
+    expect(env.S3_BUCKET).toBe("rifter-replays");
+    expect(env.S3_REGION).toBe("us-east-1");
+    expect(() => validateEnv({ ...BASE, S3_BUCKET: "folder/bucket" })).toThrow();
+    expect(() => validateEnv({ ...BASE, S3_ACCESS_KEY_ID: "test-fixture" })).toThrow();
+    expect(() => validateEnv({ ...BASE, S3_ENDPOINT: "file:///tmp" })).toThrow();
+  });
   it("applies defaults and coerces PORT", () => {
     const env = validateEnv({ ...BASE, PORT: "3001" });
     expect(env.NODE_ENV).toBe("development");
