@@ -1,5 +1,24 @@
 # Rifter Desktop
 
+## Offline upload queue
+
+`upload_queue.rs` exposes the persistent queue for completed replays. A job
+contains the full Match-V5 game ID and local paths to the `.rofl` and the Live
+Client Data JSON. One worker owns a journal; it saves changes by atomically
+replacing the journal in the same directory. The journal contains no tokens.
+Keep both files available until the upload completes.
+
+`UploadTransport` must report success only after both files are accepted by
+the API. If the app restarts after uploading either file but before saving the
+result, repeating both requests is safe under the [storage contract](storage.md).
+Retryable failures wait 5, 10, 20, 40, then 80 seconds; the sixth failed
+attempt, or any permanent failure, ends the job. Attempts and deadlines
+survive restart; terminal jobs also retain their deduplication entry.
+
+The queue does not start background uploads on its own. Connecting it to an
+opt-in desktop worker with an authenticated API transport is not part of this
+module; replay capture remains local by default.
+
 Rifter Desktop is a Windows and macOS companion for the web app. While it is
 running, it discovers the locally running League client, records your own visible
 match stats, and requests your replay after a confirmed match end. Captures stay

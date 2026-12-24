@@ -1,6 +1,33 @@
 name: rifter-backend
 
 services:
+  minio:
+    build:
+      context: .
+      dockerfile: deploy/minio.Dockerfile
+    command: ['server', '/data']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-rifter-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-rifter-local-only}
+    ports:
+      - '127.0.0.1:${MINIO_PORT:-9000}:9000'
+    volumes:
+      - rifter-minio:/data
+    healthcheck:
+      test: ['CMD', '/usr/bin/mc', 'ready', 'local']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  minio-init:
+    image: cgr.dev/chainguard/minio-client@sha256:6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3
+    environment:
+      MC_HOST_rifter: http://${MINIO_ROOT_USER:-rifter-local}:${MINIO_ROOT_PASSWORD:-rifter-local-only}@minio:9000
+    command: ['mb', '--ignore-existing', 'rifter/${S3_BUCKET:-rifter-replays}']
+    depends_on:
+      minio:
+        condition: service_healthy
+
   db:
     image: postgres:18-alpine
     environment:
@@ -47,6 +74,11 @@ services:
       API_AUTH_TOKEN: ${API_AUTH_TOKEN:-rifter-dev-token}
       DATABASE_URL: postgres://${POSTGRES_USER:-rifter}:${POSTGRES_PASSWORD:-rifter}@db:5432/${POSTGRES_DB:-rifter}
       DEV_PUUID: ${DEV_PUUID:-}
+      S3_BUCKET: ${S3_BUCKET:-rifter-replays}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-rifter-local}
+      S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-rifter-local-only}
       RIOT_API_KEY: ${RIOT_API_KEY:-}
       RIOT_REGIONAL_ROUTE: ${RIOT_REGIONAL_ROUTE:-europe}
       RIOT_PLATFORM_ROUTE: ${RIOT_PLATFORM_ROUTE:-euw1}
@@ -69,6 +101,8 @@ services:
       db:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      minio-init:
         condition: service_completed_successfully
 
   # Opt-in test harness in Docker: `--profile web` adds it to the stack.
@@ -141,6 +175,7 @@ services:
       - prometheus
 
 volumes:
+  rifter-minio:
   rifter-pgdata:
   rifter-loki:
   rifter-prometheus:

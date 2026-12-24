@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+pub mod upload_queue;
+
 #[cfg(any(test, target_os = "windows", target_os = "macos"))]
 mod capture_runtime;
 #[cfg(any(test, target_os = "windows", target_os = "macos"))]
