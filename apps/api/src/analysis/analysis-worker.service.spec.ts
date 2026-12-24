@@ -21,7 +21,7 @@ vi.mock("@rifter/analysis", async (importOriginal) => {
   };
 });
 
-import { analyzeMatch } from "@rifter/analysis";
+import { analyzeMatch, PROMPT_VERSION } from "@rifter/analysis";
 
 const PUUID = "puuid-target";
 const MATCH_ID = "EUN1_TEST0001";
@@ -33,7 +33,7 @@ function jobRow(overrides: Partial<AnalysisJobRow> = {}): AnalysisJobRow {
     matchId: MATCH_ID,
     status: "running",
     contractVersion: 1,
-    promptVersion: 2,
+    promptVersion: PROMPT_VERSION,
     modelDigest: null,
     prompt: null,
     report: null,

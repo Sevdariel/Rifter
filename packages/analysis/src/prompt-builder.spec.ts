@@ -40,11 +40,17 @@ describe('buildPrompt', () => {
     expect(buildPrompt({ match, metrics, candidates, locale: 'pl', template }).prompt).toContain('in Polish');
   });
 
-  it('carries exact millisecond timestamps so snap validation can match', () => {
-    const { prompt } = buildPrompt({ match, metrics, candidates, locale: 'en', template });
-    for (const c of candidates) {
-      expect(prompt).toContain(`t_start=${c.t_start} t_end=${c.t_end}`);
-    }
+  it('numbers candidates in rendered order and keeps exact timestamps off the prompt', () => {
+    const { prompt, shownCandidates } = buildPrompt({
+      match,
+      metrics,
+      candidates: [...candidates].reverse(),
+      locale: 'en',
+      template,
+    });
+    expect(shownCandidates).toEqual(candidates);
+    expect(prompt.match(/^\[\d+\]/gm)).toEqual(candidates.map((_, index) => `[${index}]`));
+    expect(prompt).not.toMatch(/t_start=|t_end=/);
   });
 
   it('contains no player identities — only TARGET, team side, role, champion', () => {
@@ -56,6 +62,21 @@ describe('buildPrompt', () => {
   it('renders an empty candidates section without crashing', () => {
     const { prompt } = buildPrompt({ match, metrics, candidates: [], locale: 'en', template });
     expect(prompt).toContain('## Moment candidates');
+    expect(prompt).toContain('None.');
+  });
+
+  it('does not present zero-width candidates at the end of the game', () => {
+    const end = match.gameDurationMs;
+    const invalid = { ...candidates[0]!, t_start: end, t_end: end };
+    const { shownCandidates, prompt } = buildPrompt({
+      match,
+      metrics,
+      candidates: [invalid],
+      locale: 'en',
+      template,
+    });
+    expect(shownCandidates).toEqual([]);
+    expect(prompt).toContain('## Moment candidates\nNone.');
   });
 
   it('includes events on the exact window boundaries', () => {
@@ -89,7 +110,7 @@ describe('buildPrompt', () => {
     }));
     const { prompt } = buildPrompt({ match, metrics, candidates: many, locale: 'en', template });
     expect(prompt).toContain('10 further candidates omitted');
-    expect((prompt.match(/t_start=/g) ?? []).length).toBe(40);
+    expect((prompt.match(/^\[\d+\]/gm) ?? []).length).toBe(40);
   });
 
   it('is deterministic for identical input', () => {

@@ -8,7 +8,7 @@ import { AnalysisError } from './ollama-client.js';
 import { analyzeMatch } from './analyze.js';
 import { matchV5ToNormalized, type MatchV5Fixture } from './match-v5-mapper.js';
 import { detectMoments } from './moment-detection.js';
-import { PROMPT_VERSION } from './prompt-builder.js';
+import { MAX_PROMPT_CANDIDATES, PROMPT_VERSION } from './prompt-builder.js';
 import { REPORT_CONTRACT_VERSION } from './report-contract.js';
 
 const PKG = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,9 +31,8 @@ function validOutput() {
   return {
     summary: 'Solid mid game, died too much early.',
     topPriority: 0,
-    moments: candidates.slice(0, 2).map((c) => ({
-      t_start: c.t_start,
-      t_end: c.t_end,
+    moments: candidates.slice(0, 2).map((c, candidateIndex) => ({
+      candidateIndex,
       label: `window ${c.kind}`,
       mistake: 'positioning',
       fix: 'track jungler',
@@ -48,6 +47,25 @@ const deps = (text: string) => ({
 });
 
 describe('analyzeMatch', () => {
+  it('resolves a candidate near game end without asking the model to copy its timestamps', async () => {
+    const shown = candidates.slice(0, MAX_PROMPT_CANDIDATES);
+    const index = shown.length - 1;
+    const { t_start, t_end } = shown[index]!;
+    const text = JSON.stringify({
+      summary: 'The late fight mattered.',
+      moments: [{ candidateIndex: index, label: 'Late fight', mistake: 'Forced the fight', fix: 'Wait for allies' }],
+    });
+    const result = await analyzeMatch({ match, locale: 'en' }, { ...deps(text), maxRetries: 0 });
+    expect(t_start).toBeLessThan(t_end);
+    expect(result.report.moments[0]).toEqual({
+      t_start,
+      t_end,
+      label: 'Late fight',
+      mistake: 'Forced the fight',
+      fix: 'Wait for allies',
+    });
+  });
+
   it('returns a validated report with pipeline-owned metadata', async () => {
     const d = deps(JSON.stringify(validOutput()));
     const result = await analyzeMatch({ match, locale: 'en' }, d);
@@ -70,7 +88,7 @@ describe('analyzeMatch', () => {
   it('retries once with validation feedback and succeeds', async () => {
     const bad = JSON.stringify({
       summary: 'x',
-      moments: [{ t_start: 1, t_end: 2, label: 'l', mistake: 'm', fix: 'f' }],
+      moments: [{ candidateIndex: MAX_PROMPT_CANDIDATES, label: 'l', mistake: 'm', fix: 'f' }],
     });
     const generate = vi
       .fn()
@@ -85,14 +103,20 @@ describe('analyzeMatch', () => {
     expect(generate).toHaveBeenCalledTimes(2);
     const retryPrompt = (generate.mock.calls[1]![0] as { prompt: string }).prompt;
     expect(retryPrompt).toContain('Correction required');
-    expect(retryPrompt).toContain('does not equal any provided candidate window');
+    expect(retryPrompt).toContain('does not refer to a shown candidate');
     expect(result.usage.totalTokens).toBe(4);
   });
 
   it('throws AnalysisError after the retry budget is spent', async () => {
     const bad = JSON.stringify({
       summary: 'x',
-      moments: [{ t_start: 1, t_end: 2, label: 'l', mistake: 'm', fix: 'f' }],
+      moments: [980_369, 1_097_291, match.gameDurationMs].map((time) => ({
+        t_start: time,
+        t_end: time,
+        label: 'l',
+        mistake: 'm',
+        fix: 'f',
+      })),
     });
     const generate = vi.fn(async () => ({
       text: bad,
@@ -102,6 +126,8 @@ describe('analyzeMatch', () => {
       {
         name: 'AnalysisError',
         stage: 'output',
+        message: expect.stringContaining('candidateIndex'),
+        outputSample: bad,
       },
     );
     expect(generate).toHaveBeenCalledTimes(2);

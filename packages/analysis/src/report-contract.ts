@@ -71,8 +71,7 @@ export const reportMetadataSchema = z.object({
 });
 export type ReportMetadata = z.infer<typeof reportMetadataSchema>;
 
-/** What the LLM actually emits — no provenance, only the coached content. */
-export const llmOutputSchema = z.object({
+const reportContentSchema = z.object({
   summary: z.string().min(1),
   topPriority: z
     .number()
@@ -82,13 +81,33 @@ export const llmOutputSchema = z.object({
     .describe('0-based index into the moments array of this output'),
   moments: z.array(reportMomentSchema).max(10),
 });
+
+const llmMomentSchema = z.strictObject({
+  candidateIndex: z.number().int().nonnegative().describe('Number in brackets beside a supplied moment candidate'),
+  label: z.string().min(1),
+  mistake: z.string().min(1),
+  fix: z.string().min(1),
+});
+
+/** What the LLM emits: selections and prose, not timestamps or provenance. */
+export const llmOutputSchema = reportContentSchema.extend({
+  moments: z.array(llmMomentSchema).max(10),
+});
 export type LlmOutput = z.infer<typeof llmOutputSchema>;
 
 /** The validated analysis report returned to the player and stored. */
-export const analysisReportSchema = llmOutputSchema.extend({
+export const analysisReportSchema = reportContentSchema.extend({
   metadata: reportMetadataSchema,
 });
 export type AnalysisReport = z.infer<typeof analysisReportSchema>;
 
 /** JSON Schema of the LLM output, for the Ollama `format` parameter. */
-export const llmOutputJsonSchema = z.toJSONSchema(llmOutputSchema);
+export function buildLlmOutputJsonSchema(candidateCount: number): Record<string, unknown> {
+  if (candidateCount === 0) {
+    return z.toJSONSchema(llmOutputSchema.extend({ moments: llmOutputSchema.shape.moments.max(0) }));
+  }
+  const momentSchema = llmMomentSchema.extend({
+    candidateIndex: llmMomentSchema.shape.candidateIndex.max(candidateCount - 1),
+  });
+  return z.toJSONSchema(llmOutputSchema.extend({ moments: z.array(momentSchema).max(10) }));
+}

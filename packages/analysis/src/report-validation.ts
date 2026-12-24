@@ -5,6 +5,7 @@ import {
   type AnalysisReport,
   type MomentCandidate,
   type ReportMetadata,
+  type ReportMoment,
 } from './report-contract.js';
 import { z } from 'zod';
 
@@ -32,9 +33,8 @@ const validationContextSchema = z.object({
  * Validates raw LLM output against the LLM output schema and the anchoring
  * rules, then attaches pipeline-owned metadata.
  *
- * Snap semantics: a moment is valid only when its [t_start, t_end] equals a
- * provided candidate window exactly — the LLM selects candidates, it does not
- * invent timestamps. `t_end` must also lie inside the game duration.
+ * Snap semantics: resolve each selection to the exact deterministic window.
+ * The model does not produce timestamps.
  */
 export function validateAnalysisReport(input: unknown, ctx: ReportValidationContext): ReportValidationResult {
   const ctxParsed = validationContextSchema.safeParse({
@@ -61,16 +61,21 @@ export function validateAnalysisReport(input: unknown, ctx: ReportValidationCont
 
   const llmOutput = parsed.data;
   const errors: string[] = [];
+  const moments: ReportMoment[] = [];
 
-  llmOutput.moments.forEach((moment, index) => {
-    if (moment.t_end > ctx.gameDurationMs) {
-      errors.push(`moments[${index}]: t_end ${moment.t_end} exceeds game duration ${ctx.gameDurationMs}`);
+  llmOutput.moments.forEach(({ candidateIndex, ...coaching }, index) => {
+    const candidate = ctx.candidates[candidateIndex];
+    if (!candidate) {
+      errors.push(`moments[${index}]: candidateIndex ${candidateIndex} does not refer to a shown candidate`);
+      return;
     }
-    const anchored = ctx.candidates.some((c) => c.t_start === moment.t_start && c.t_end === moment.t_end);
-    if (!anchored) {
-      errors.push(
-        `moments[${index}]: [${moment.t_start}, ${moment.t_end}] does not equal any provided candidate window`,
-      );
+    const { t_start, t_end } = candidate;
+    if (t_end > ctx.gameDurationMs) {
+      errors.push(`moments[${index}]: t_end ${t_end} exceeds game duration ${ctx.gameDurationMs}`);
+    } else if (t_start === t_end) {
+      errors.push(`moments[${index}]: candidateIndex ${candidateIndex} has a zero-width window`);
+    } else {
+      moments.push({ ...coaching, t_start, t_end });
     }
   });
 
@@ -82,6 +87,6 @@ export function validateAnalysisReport(input: unknown, ctx: ReportValidationCont
     return { ok: false, stage: 'output', errors };
   }
 
-  const report: AnalysisReport = { ...llmOutput, metadata: ctx.metadata };
+  const report: AnalysisReport = { ...llmOutput, moments, metadata: ctx.metadata };
   return { ok: true, report };
 }

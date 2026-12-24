@@ -13,7 +13,7 @@ export {
   reportMetadataSchema,
   llmOutputSchema,
   analysisReportSchema,
-  llmOutputJsonSchema,
+  buildLlmOutputJsonSchema,
 } from './report-contract.js';
 export type {
   DataTier,
