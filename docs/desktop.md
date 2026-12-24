@@ -1,8 +1,10 @@
 # Rifter Desktop
 
-Rifter Desktop is a Windows and macOS companion for the web app. The scaffold
-reports whether its native runtime is reachable and shows the application
-version. It does not connect to League, capture data, or upload replays.
+Rifter Desktop is a Windows and macOS companion for the web app. While it is
+running, it discovers the locally running League client, records your own visible
+match stats, and requests your replay after a confirmed match end. Captures stay
+on this device. No live coaching, scouting, hidden information, replay upload,
+or automated gameplay is provided.
 
 ## Run locally
 
@@ -33,7 +35,10 @@ native bundle locally after the shared packages have been built.
 - `health_check` returns `{ status: "ok" }`; `app_info` returns `{ name, version }`.
   Neither accepts input or has side effects. Use the same version in the desktop
   package and crate manifests.
-- The main window can invoke only these two commands. No filesystem or shell
+- `get_capture_status` reports the capture lifecycle, and `get_lcu_status` reports
+  the current recognized gameflow phase and replay lifecycle. Neither takes
+  arguments or returns credentials, captured stats, or local file paths.
+- The main window can invoke only these four commands. No filesystem or shell
   plugins, remote origins, or external scripts are enabled. The CSP allows local
   Tauri IPC and inline styles for Angular; only development allows the loopback
   dev-server WebSocket.
@@ -44,3 +49,32 @@ native bundle locally after the shared packages have been built.
   `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml`.
   The workflow runs formatting, check, Clippy, and unit tests on Windows and
   macOS, including the native command registration and capability build.
+
+## Local capture and replays
+
+- `platform.rs` finds the lockfile relative to the running League client on
+  Windows and macOS; `lcu.rs` validates the port and matches the lockfile PID to
+  that process. The lockfile password stays in memory and is never logged.
+- The only network destinations are the two loopback client services. The
+  clients trust Riot's
+  [League certificate authority](https://static.developer.riotgames.com/docs/lol/riotgames.pem)
+  rather than system roots, with hostname checks relaxed only for these fixed
+  loopback connections. HTTP redirects and proxies are disabled.
+- `capture_runtime.rs` watches LCU gameflow over WebSocket and uses a periodic
+  REST read to reconcile phase changes or reconnects. While `InProgress`,
+  `live_capture.rs` performs read-only polling of Live Client Data on port 2999. It buffers only the active player's CS, current unspent gold, KDA, game
+  timestamps and a fixed list of publicly visible events without player names.
+- After observing `InProgress` followed by `WaitingForStats`, `PreEndOfGame` or
+  `EndOfGame`, the monitor checks end-of-game stats for the same game and
+  signed-in summoner. It saves a nonempty capture as `captures/<gameId>.json`
+  in Tauri's app-local data directory. Without a confirmed end, nothing is
+  written and no replay is requested.
+- The desktop requests the verified game's replay once and uses the
+  League-configured Replays directory. `replay_watcher.rs` requires an exact
+  game-ID match, an LCU ready state, and a stable nonempty regular `.rofl`
+  file on successive scans. A missing replay times out after two minutes;
+  failed or unsupported downloads report failure.
+- Reqwest and native-tls provide local HTTP and TLS; Tokio and Tokio Tungstenite
+  run the bounded gameflow loop and WebSocket subscription. Sysinfo finds
+  the installed client's executable without shelling out. These dependencies
+  are resolved in the Cargo lockfile. Tests use fixtures without a live client.

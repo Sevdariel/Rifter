@@ -1,5 +1,18 @@
 use serde::Serialize;
 
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod capture_runtime;
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod lcu;
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod live_capture;
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod platform;
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod replay_watcher;
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod riot_http;
+
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct HealthStatus {
     status: &'static str,
@@ -11,23 +24,56 @@ pub struct AppInfo {
     version: &'static str,
 }
 
-#[cfg_attr(any(target_os = "windows", target_os = "macos"), tauri::command)]
-pub fn health_check() -> HealthStatus {
-    HealthStatus { status: "ok" }
+pub use commands::{app_info, health_check};
+
+mod commands {
+    use super::{AppInfo, HealthStatus};
+
+    #[cfg_attr(any(target_os = "windows", target_os = "macos"), tauri::command)]
+    pub fn health_check() -> HealthStatus {
+        HealthStatus { status: "ok" }
+    }
+
+    #[cfg_attr(any(target_os = "windows", target_os = "macos"), tauri::command)]
+    pub fn app_info() -> AppInfo {
+        AppInfo {
+            name: "Rifter",
+            version: env!("CARGO_PKG_VERSION"),
+        }
+    }
 }
 
-#[cfg_attr(any(target_os = "windows", target_os = "macos"), tauri::command)]
-pub fn app_info() -> AppInfo {
-    AppInfo {
-        name: "Rifter",
-        version: env!("CARGO_PKG_VERSION"),
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod native_status {
+    use crate::capture_runtime::{CaptureStatus, LcuStatus, native::Runtime};
+
+    #[tauri::command]
+    pub fn get_capture_status(runtime: tauri::State<'_, Runtime>) -> CaptureStatus {
+        runtime.status.borrow().0
+    }
+
+    #[tauri::command]
+    pub fn get_lcu_status(runtime: tauri::State<'_, Runtime>) -> LcuStatus {
+        runtime.status.borrow().1
     }
 }
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub fn run() -> tauri::Result<()> {
+    use tauri::Manager;
+
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![health_check, app_info])
+        .setup(|app| {
+            let folder = app.path().app_local_data_dir()?.join("captures");
+            app.manage(capture_runtime::native::start(folder));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::health_check,
+            commands::app_info,
+            native_status::get_capture_status,
+            native_status::get_lcu_status
+        ])
         .run(tauri::generate_context!())
 }
 
