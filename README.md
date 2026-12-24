@@ -11,7 +11,7 @@ for the MVP plan and backlog.
 ## Architecture
 
 ```
-apps/desktop/   Tauri app (Angular UI + Rust) — live capture, LCU, replays      [post-MVP]
+apps/desktop/   Tauri scaffold (Angular UI + Rust) — native runtime diagnostics
 apps/web/       Angular SPA — match history, reports, 2D fragment player
 apps/api/       NestJS backend — Riot API key, Match-V5, analysis, persistence,
                 manages the local Ollama LLM process on the host
@@ -109,6 +109,7 @@ pnpm verify:ci                                     # full CI-parity run: install
 
 - `docs/<feature-or-area>.md` — living per-feature docs (business purpose, then technical notes), updated in the same change as the work (policy: `docs/agent-documentation.md`)
 - `docs/roadmap.md` — MVP plan, backlog, decisions
+- [Desktop scaffold](docs/desktop.md) — native prerequisites, startup, IPC and tests
 - `AGENTS.md` — architecture, compliance boundary, agent rules
 - `docs/design-system.md` — design-system direction, token workflow, acceptance workflow, and usage-rules overview
 - `docs/design/components/README.md` — component usage-rules index
