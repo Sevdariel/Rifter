@@ -1,10 +1,15 @@
+import { parsedReplaySchema } from "@rifter/analysis";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { MatchesRepository } from "../matches/matches.repository";
 import { ApiException } from "../shared/errors";
 import { ReplayStorage, type ReplayKind, type ReplayObject } from "./replay-storage";
 import type { ReplayStatus } from "./replay-upload.types";
 
-export const REPLAY_LIMITS: Readonly<Record<ReplayKind, number>> = { rofl: 100_000_000, json: 8_000_000 };
+export const REPLAY_LIMITS: Readonly<Record<ReplayKind, number>> = {
+  rofl: 100_000_000,
+  json: 8_000_000,
+  parsed: 20_000_000,
+};
 
 @Injectable()
 export class ReplayService {
@@ -31,8 +36,13 @@ export class ReplayService {
     await this.requireOwnership(userId, gameId);
     const rofl: ReplayObject = { userId, gameId, kind: "rofl" };
     const json: ReplayObject = { userId, gameId, kind: "json" };
-    const [replay, capture] = await Promise.all([storage.headObject(rofl), storage.headObject(json)]);
-    const status: ReplayStatus = { gameId, files: { rofl: !!replay, json: !!capture } };
+    const parsed: ReplayObject = { userId, gameId, kind: "parsed" };
+    const [replay, capture, timeline] = await Promise.all([
+      storage.headObject(rofl),
+      storage.headObject(json),
+      storage.headObject(parsed),
+    ]);
+    const status: ReplayStatus = { gameId, files: { rofl: !!replay, json: !!capture, parsed: !!timeline } };
     return status;
   }
 
@@ -60,6 +70,10 @@ function validContent(gameId: string, kind: ReplayKind, bytes: Buffer): boolean 
   }
   try {
     const data: unknown = JSON.parse(bytes.toString("utf8"));
+    if (kind === "parsed") {
+      const parsed = parsedReplaySchema.safeParse(data);
+      return parsed.success && parsed.data.matchId === gameId;
+    }
     return (
       typeof data === "object" &&
       data !== null &&

@@ -5,6 +5,7 @@ import { NEVER, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MatchesApi } from '../../matches/api/matches-api';
+import { ClipsApi } from '../api/clips-api';
 import { ReportsApi } from '../api/reports-api';
 import type { ReportDetail } from '../models/reports-api.model';
 import { MatchReport } from './match-report';
@@ -43,6 +44,22 @@ const DETAIL: ReportDetail = {
     ],
   },
 };
+
+const CLIP = {
+  schemaVersion: 1,
+  matchId: 'EUW1_1',
+  gameVersion: '16.24',
+  durationMs: 42_000,
+  source: { requestedStart: 9_000, requestedEnd: 24_000, start: 0, end: 34_000 },
+  participants: Array.from({ length: 10 }, (_, index) => ({
+    participantId: index + 1,
+    team: index < 5 ? 100 : 200,
+    championName: `Champion${index + 1}`,
+  })),
+  positions: [{ t: 0, participantId: 1, x: 1000, y: 1000 }],
+  wards: [],
+  events: [],
+};
 const MATCH: Pick<NormalizedMatch, 'participants' | 'gameDurationMs'> = {
   gameDurationMs: 1800000,
   participants: [
@@ -69,12 +86,17 @@ const MATCH: Pick<NormalizedMatch, 'participants' | 'gameDurationMs'> = {
   ],
 };
 
-function setup(getReport = vi.fn(() => of(DETAIL)), getMatch = vi.fn(() => of(MATCH))) {
+function setup(
+  getReport = vi.fn(() => of(DETAIL)),
+  getMatch = vi.fn(() => of(MATCH)),
+  getClip = vi.fn(() => of(CLIP)),
+) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: ReportsApi, useValue: { getReport } },
       { provide: MatchesApi, useValue: { getMatch } },
+      { provide: ClipsApi, useValue: { getClip } },
     ],
   });
   const fixture = TestBed.createComponent(MatchReport);
@@ -136,6 +158,34 @@ describe('MatchReport', () => {
     host.querySelector('button')?.click();
     await fixture.whenStable();
     expect(getReport).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads and renders the full-tier replay fragment after choosing a moment', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const fullDetail: ReportDetail = {
+      ...DETAIL,
+      dataTier: 'full',
+      report: {
+        ...DETAIL.report,
+        metadata: { ...DETAIL.report.metadata, dataTier: 'full' },
+      },
+    };
+    const getClip = vi.fn(() => of(CLIP));
+    const { fixture, host } = setup(
+      vi.fn(() => of(fullDetail)),
+      undefined,
+      getClip,
+    );
+    await fixture.whenStable();
+
+    host.querySelector<HTMLButtonElement>('.priority button')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(getClip).toHaveBeenCalledWith('EUW1_1', 9000, 24000);
+    expect(host.querySelector('rif-replay-player canvas')).not.toBeNull();
+    expect(host.textContent).toContain('Replay fragment');
+    expect(host.textContent).not.toContain('Replay playback requires full-tier data');
   });
 
   it('loads a new report and match when the route input changes', async () => {

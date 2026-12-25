@@ -13,6 +13,7 @@ import { S3ReplayStorage } from "./s3-replay-storage";
   imports: [MatchesModule],
   controllers: [ReplayController],
   providers: [ReplayService, { provide: ReplayStorage, inject: [ConfigService], useFactory: storageFactory }],
+  exports: [ReplayStorage],
 })
 export class StorageModule {}
 

@@ -1,8 +1,15 @@
 {
   "$schema": "./node_modules/ng-packagr/ng-package.schema.json",
   "dest": "dist",
-  "assets": [{ "input": "src", "glob": "controls.scss", "output": "src" }],
+  "assets": [
+    {
+      "input": "src",
+      "glob": "controls.scss",
+      "output": "src"
+    }
+  ],
   "lib": {
     "entryFile": "src/public-api.ts"
-  }
+  },
+  "allowedNonPeerDependencies": ["@rifter/analysis"]
 }

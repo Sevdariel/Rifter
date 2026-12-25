@@ -57,7 +57,10 @@ native bundle locally after the shared packages have been built.
 - `get_capture_status` reports the capture lifecycle, and `get_lcu_status` reports
   the current recognized gameflow phase and replay lifecycle. Neither takes
   arguments or returns credentials, captured stats, or local file paths.
-- The main window can invoke only these four commands. No filesystem or shell
+  `seek_replay` accepts validated playback time, pause and speed values and
+  forwards them to the fixed loopback replay endpoint for post-match review;
+  it accepts no paths, URLs or shell input.
+- The main window can invoke only these five commands. No filesystem or shell
   plugins, remote origins, or external scripts are enabled. The CSP allows local
   Tauri IPC and inline styles for Angular; only development allows the loopback
   dev-server WebSocket.
@@ -68,6 +71,16 @@ native bundle locally after the shared packages have been built.
   `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml`.
   The workflow runs formatting, check, Clippy, and unit tests on Windows and
   macOS, including the native command registration and capability build.
+
+## Replay seek
+
+After a completed local replay is already open in the League client, the UI
+bridge can seek it from a report moment. The Angular bridge accepts
+milliseconds because report moments use milliseconds; the Tauri command posts
+seconds plus pause and speed to `https://127.0.0.1:2999/replay/playback`.
+Validation rejects non-finite, negative, overlong and extreme values before
+any network call. The command does not start replays, automate input, expose
+hidden information, or run while a live game is being coached.
 
 ## Local capture and replays
 

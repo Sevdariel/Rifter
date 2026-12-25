@@ -1,15 +1,16 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { of } from 'rxjs';
 import { RouterLink } from '@angular/router';
-import { Badge, Button, Panel, Spinner } from '@rifter/ui';
+import { Badge, Button, Panel, ReplayPlayer, Spinner } from '@rifter/ui';
 
 import { formatGameTime } from '../../time/helpers/game-time';
 import { MatchReportFacade } from '../facades/match-report.facade';
 
 @Component({
   selector: 'app-match-report',
-  imports: [Badge, Button, DatePipe, DecimalPipe, Panel, RouterLink, Spinner],
+  imports: [Badge, Button, DatePipe, DecimalPipe, Panel, ReplayPlayer, RouterLink, Spinner],
   templateUrl: './match-report.html',
   styleUrl: './match-report.scss',
 })
@@ -44,4 +45,16 @@ export class MatchReport {
   protected readonly otherMoments = computed(() =>
     this.moments().filter((moment) => !moment.isPriority),
   );
+  protected readonly selectedMoment = signal<{ t_start: number; t_end: number } | null>(null);
+  protected readonly clip = rxResource({
+    params: () => ({ matchId: this.matchId(), moment: this.selectedMoment() }),
+    stream: ({ params }) =>
+      params.moment
+        ? this.facade.loadClip(params.matchId, params.moment.t_start, params.moment.t_end)
+        : of(null),
+  });
+
+  protected selectMoment(moment: { t_start: number; t_end: number }): void {
+    this.selectedMoment.set({ t_start: moment.t_start, t_end: moment.t_end });
+  }
 }

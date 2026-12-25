@@ -8,7 +8,9 @@ Open a completed report from `/matches`. The product view at `/reports/:matchId`
 shows the match heading, metrics, priority moment when available, and the
 remaining moments as coaching panels. Raw report JSON stays in the dev harness.
 The view reads the existing report and normalized match endpoints; if the
-normalized match is unavailable, the coaching content still renders.
+normalized match is unavailable, the coaching content still renders. On
+full-tier reports each moment can load a padded replay fragment and render the
+shared 2D player; basic-tier reports explain why playback is unavailable.
 
 ## Endpoints
 

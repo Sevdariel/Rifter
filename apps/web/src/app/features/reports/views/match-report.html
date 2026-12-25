@@ -64,6 +64,11 @@
               <div class="actions">
                 <span class="mono">{{ moment.range }}</span
                 ><rif-badge variant="top" label="Priority moment" i18n-label />
+                @if (detail.dataTier === 'full') {
+                  <button rifButton size="sm" type="button" (click)="selectMoment(moment)" i18n>
+                    Show in game
+                  </button>
+                }
               </div>
               <div>
                 <h4 i18n>What happened</h4>
@@ -81,6 +86,13 @@
             <h2 i18n>Coaching moments</h2>
             @for (moment of otherMoments(); track moment.index) {
               <rif-panel [title]="moment.label" [subtitle]="moment.range" [headingLevel]="3">
+                @if (detail.dataTier === 'full') {
+                  <div class="actions">
+                    <button rifButton size="sm" type="button" (click)="selectMoment(moment)" i18n>
+                      Show in game
+                    </button>
+                  </div>
+                }
                 <div>
                   <h4 i18n>What happened</h4>
                   <p>{{ moment.mistake }}</p>
@@ -99,7 +111,28 @@
         <p i18n>You can still review the match overview and summary.</p>
       </rif-panel>
     }
-    @if (detail.dataTier === 'basic') {
+    @if (detail.dataTier === 'full') {
+      @if (clip.isLoading()) {
+        <rif-panel
+          ><p role="status">
+            <rif-spinner size="lg" /> <span i18n>Loading replay fragment…</span>
+          </p></rif-panel
+        >
+      } @else if (clip.hasValue()) {
+        @if (clip.value(); as replayClip) {
+          <rif-panel title="Replay fragment" i18n-title>
+            <rif-replay-player
+              [clip]="replayClip"
+              [targetParticipantId]="player()?.participantId"
+            />
+          </rif-panel>
+        }
+      } @else if (clip.error()) {
+        <rif-panel role="alert" title="Replay fragment unavailable" i18n-title>
+          <p i18n>Parsed replay data is unavailable for this moment.</p>
+        </rif-panel>
+      }
+    } @else {
       <p i18n>Replay playback requires full-tier data.</p>
     }
   } @else if (report.error()) {

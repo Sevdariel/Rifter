@@ -12,6 +12,7 @@ export { Modal } from './modal/modal';
 export { Navigation } from './navigation/navigation';
 export { NavigationItem } from './navigation-item/navigation-item';
 export { Panel } from './panel/panel';
+export { ReplayPlayer } from './replay-player/replay-player';
 export { Select } from './select/select';
 export type { SelectOption } from './select/select.model';
 export { Spinner } from './spinner/spinner';

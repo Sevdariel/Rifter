@@ -11,6 +11,8 @@ mod live_capture;
 #[cfg(any(test, target_os = "windows", target_os = "macos"))]
 mod platform;
 #[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod replay_playback;
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
 mod replay_watcher;
 #[cfg(any(test, target_os = "windows", target_os = "macos"))]
 mod riot_http;
@@ -61,6 +63,16 @@ mod native_status {
 }
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
+mod replay_commands {
+    use crate::replay_playback::{PlaybackError, seek, validate};
+
+    #[tauri::command]
+    pub async fn seek_replay(time: f64, paused: bool, speed: f64) -> Result<(), PlaybackError> {
+        seek(validate(time, paused, speed)?).await
+    }
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub fn run() -> tauri::Result<()> {
     use tauri::Manager;
 
@@ -74,7 +86,8 @@ pub fn run() -> tauri::Result<()> {
             commands::health_check,
             commands::app_info,
             native_status::get_capture_status,
-            native_status::get_lcu_status
+            native_status::get_lcu_status,
+            replay_commands::seek_replay
         ])
         .run(tauri::generate_context!())
 }

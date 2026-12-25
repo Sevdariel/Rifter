@@ -24,7 +24,7 @@ export class S3ReplayStorage extends ReplayStorage {
           Key: replayKey(object),
           Body: bytes,
           IfNoneMatch: "*",
-          ContentType: object.kind === "json" ? "application/json" : "application/octet-stream",
+          ContentType: object.kind === "rofl" ? "application/octet-stream" : "application/json",
         }),
       );
       return "stored";
