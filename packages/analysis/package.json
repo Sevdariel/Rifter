@@ -17,7 +17,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "fetch-fixtures": "node scripts/fetch-fixtures.mjs"
+    "fetch-fixtures": "node scripts/fetch-fixtures.mjs",
+    "eval-models": "node scripts/eval-models.mjs"
   },
   "devDependencies": {
     "typescript": "6.0.3",

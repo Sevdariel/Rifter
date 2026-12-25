@@ -10,9 +10,12 @@ export const enqueueAnalysisBodySchema = z.object({
 export type EnqueueAnalysisBody = z.infer<typeof enqueueAnalysisBodySchema>;
 
 export interface EnqueueAnalysisResult {
-  job: AnalysisJobView;
-  /** false when the dedupe key already existed — the existing job is returned. */
+  /** Null on a cache hit: the current report already exists, so no LLM job is needed. */
+  job: AnalysisJobView | null;
+  /** false when the dedupe key already existed or the report cache answered the request. */
   created: boolean;
+  /** true when a current report already exists for matchId + contractVersion + promptVersion. */
+  cacheHit: boolean;
 }
 
 /**

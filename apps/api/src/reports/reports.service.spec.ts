@@ -82,4 +82,24 @@ describe("ReportsService", () => {
     await expect(service.get("other-puuid", MATCH_ID)).rejects.toMatchObject({ code: "REPORT_NOT_FOUND" });
     expect(ApiException).toBeTruthy();
   });
+  it("findCached returns only exact contract/prompt version matches", async () => {
+    const detail: ReportDetail = {
+      matchId: MATCH_ID,
+      dataTier: "basic",
+      locale: "en",
+      contractVersion: 1,
+      promptVersion: 2,
+      modelDigest: "sha256:aa",
+      summary: "s",
+      gameCreationMs: 1736000000000,
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+      report: reportStub,
+    };
+    const getForPuuid = vi.fn().mockResolvedValue(detail);
+    const service = new ReportsService({ getForPuuid } as unknown as ReportsRepository);
+
+    await expect(service.findCached(PUUID, MATCH_ID, 1, 2)).resolves.toBe(detail);
+    await expect(service.findCached(PUUID, MATCH_ID, 2, 2)).resolves.toBeUndefined();
+    await expect(service.findCached(PUUID, MATCH_ID, 1, 3)).resolves.toBeUndefined();
+  });
 });

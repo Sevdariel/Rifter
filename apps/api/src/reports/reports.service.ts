@@ -46,4 +46,18 @@ export class ReportsService {
     }
     return detail;
   }
+
+  /** Cache lookup for the analysis key: exact matchId plus current contract/prompt versions. */
+  public async findCached(
+    puuid: string,
+    matchId: string,
+    contractVersion: number,
+    promptVersion: number,
+  ): Promise<ReportDetail | undefined> {
+    const detail = await this.reportsRepository.getForPuuid(puuid, matchId);
+    if (detail?.contractVersion !== contractVersion || detail.promptVersion !== promptVersion) {
+      return undefined;
+    }
+    return detail;
+  }
 }
