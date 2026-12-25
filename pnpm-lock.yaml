@@ -267,6 +267,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@rifter/analysis':
+        specifier: workspace:*
+        version: link:../analysis
       tslib:
         specifier: 2.8.1
         version: 2.8.1

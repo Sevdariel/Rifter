@@ -24,16 +24,22 @@ function setup() {
 describe("ReplayService", () => {
   it("starts empty, stores both kinds independently and never rewrites a duplicate", async () => {
     const { service, storage } = setup();
-    await expect(service.status(userId, gameId)).resolves.toEqual({ gameId, files: { rofl: false, json: false } });
+    await expect(service.status(userId, gameId)).resolves.toEqual({
+      gameId,
+      files: { rofl: false, json: false, parsed: false },
+    });
     await Promise.all([
       service.upload(userId, gameId, "rofl", file),
       service.upload(userId, gameId, "rofl", Buffer.from("RIOT\x02\0replacement")),
     ]);
     await service.upload(userId, gameId, "json", json);
-    await expect(service.status(userId, gameId)).resolves.toEqual({ gameId, files: { rofl: true, json: true } });
+    await expect(service.status(userId, gameId)).resolves.toEqual({
+      gameId,
+      files: { rofl: true, json: true, parsed: false },
+    });
     await expect(service.status("other-player", gameId)).resolves.toEqual({
       gameId,
-      files: { rofl: false, json: false },
+      files: { rofl: false, json: false, parsed: false },
     });
     await expect(storage.getObject(rofl)).resolves.toEqual(Uint8Array.from(file));
     await storage.deleteObject(rofl);

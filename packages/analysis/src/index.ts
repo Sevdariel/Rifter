@@ -114,3 +114,26 @@ export type {
   MatchV5ParticipantInfo,
   MatchV5Fixture,
 } from './match-v5-mapper.js';
+export {
+  PARSED_REPLAY_SCHEMA_VERSION,
+  REPLAY_CLIP_POST_ROLL_MS,
+  REPLAY_CLIP_PRE_ROLL_MS,
+  parsedReplaySchema,
+  replayClipSchema,
+  replayEventKindSchema,
+  replayParticipantSchema,
+  replayPositionSchema,
+  replayTimelineEventSchema,
+  replayWardSchema,
+  sliceReplayClip,
+} from './parsed-replay.js';
+export type {
+  ParsedReplay,
+  ReplayClip,
+  ReplayClipWindow,
+  ReplayEventKind,
+  ReplayParticipant,
+  ReplayPosition,
+  ReplayTimelineEvent,
+  ReplayWard,
+} from './parsed-replay.js';

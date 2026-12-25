@@ -6,3 +6,9 @@ export interface AppInfo {
 export interface HealthStatus {
   status: 'ok';
 }
+
+export interface ReplayPlayback {
+  timeMs: number;
+  paused: boolean;
+  speed: number;
+}

@@ -10,7 +10,7 @@ import { REPLAY_LIMITS, ReplayService } from "./replay.service";
 import type { ReplayStatus } from "./replay-upload.types";
 
 const gameIdPipe = new ZodValidationPipe(z.string().regex(/^[A-Z0-9]{2,8}_[1-9][0-9]{0,18}$/));
-const kindPipe = new ZodValidationPipe(z.enum(["rofl", "json"]));
+const kindPipe = new ZodValidationPipe(z.enum(["rofl", "json", "parsed"]));
 
 @Controller("replays")
 export class ReplayController {

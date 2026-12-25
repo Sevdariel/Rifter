@@ -1,7 +1,7 @@
 import { Service } from '@angular/core';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 
-import type { AppInfo, HealthStatus } from '../models/desktop.model';
+import type { AppInfo, HealthStatus, ReplayPlayback } from '../models/desktop.model';
 
 @Service()
 export class DesktopBridge {
@@ -13,5 +13,13 @@ export class DesktopBridge {
 
   public appInfo(): Promise<AppInfo> {
     return invoke<AppInfo>('app_info');
+  }
+
+  public seekReplay(playback: ReplayPlayback): Promise<void> {
+    return invoke<void>('seek_replay', {
+      time: playback.timeMs / 1000,
+      paused: playback.paused,
+      speed: playback.speed,
+    });
   }
 }

@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 
 import { AnalysisModule } from "./analysis/analysis.module";
 import { AuthModule } from "./auth/auth.module";
+import { ClipsModule } from "./clips/clips.module";
 import { TokenAuthGuard } from "./auth/token-auth.guard";
 import { validateEnv } from "./config/env.validation";
 import { DbModule } from "./db/db.module";
@@ -24,6 +25,7 @@ import { StorageModule } from "./storage/storage.module";
     SharedModule,
     AnalysisModule,
     AuthModule,
+    ClipsModule,
     DbModule,
     HealthModule,
     MatchesModule,

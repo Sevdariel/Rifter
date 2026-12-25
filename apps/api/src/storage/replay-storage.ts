@@ -1,4 +1,4 @@
-export type ReplayKind = "rofl" | "json";
+export type ReplayKind = "rofl" | "json" | "parsed";
 
 export interface ReplayObject {
   readonly userId: string;

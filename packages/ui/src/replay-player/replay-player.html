@@ -1,0 +1,36 @@
+<div class="stage">
+  <canvas #canvas width="640" height="640" aria-hidden="true"></canvas>
+</div>
+<div class="controls">
+  <button
+    type="button"
+    class="control"
+    (click)="toggle()"
+    [attr.aria-label]="playing() ? 'Pause replay' : 'Play replay'"
+  >
+    {{ playing() ? 'Pause' : 'Play' }}
+  </button>
+  <button type="button" class="control" (click)="seekRelative(-5000)" aria-label="Seek back five seconds">−5s</button>
+  <input
+    class="scrubber"
+    type="range"
+    min="0"
+    step="100"
+    [max]="durationMs()"
+    [value]="timeMs()"
+    (input)="seek($event)"
+    aria-label="Replay time"
+  />
+  <button type="button" class="control" (click)="seekRelative(5000)" aria-label="Seek forward five seconds">+5s</button>
+  <span class="time mono">{{ progress() }}</span>
+</div>
+<details class="alternative">
+  <summary i18n>Text alternative: replay events</summary>
+  <ul>
+    @for (entry of events(); track entry.event.t + '-' + entry.event.kind) {
+    <li>{{ entry.text }}</li>
+    } @empty {
+    <li i18n>No visible events in this fragment.</li>
+    }
+  </ul>
+</details>
