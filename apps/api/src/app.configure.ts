@@ -12,5 +12,5 @@ export function configureApp(app: NestExpressApplication, config: ConfigService<
   app.use(helmet());
   // First in the chain: guard rejections and unmatched routes are timed too.
   app.use(metricsMiddleware(app.get(MetricsService)));
-  app.enableCors({ origin: config.get("CORS_ORIGINS", { infer: true }), credentials: false });
+  app.enableCors({ origin: config.get("CORS_ORIGINS", { infer: true }), credentials: true });
 }

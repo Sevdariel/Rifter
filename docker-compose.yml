@@ -80,6 +80,11 @@ services:
       S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-rifter-local}
       S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-rifter-local-only}
       RIOT_API_KEY: ${RIOT_API_KEY:-}
+      RSO_CLIENT_ID: ${RSO_CLIENT_ID:-}
+      RSO_CLIENT_SECRET: ${RSO_CLIENT_SECRET:-}
+      RSO_REDIRECT_URI: ${RSO_REDIRECT_URI:-}
+      RSO_POST_LOGIN_REDIRECT: ${RSO_POST_LOGIN_REDIRECT:-}
+      RSO_SESSION_TTL_HOURS: ${RSO_SESSION_TTL_HOURS:-720}
       RIOT_REGIONAL_ROUTE: ${RIOT_REGIONAL_ROUTE:-europe}
       RIOT_PLATFORM_ROUTE: ${RIOT_PLATFORM_ROUTE:-euw1}
       # Ollama stays on the host for GPU access; the container reaches it
@@ -164,6 +169,8 @@ services:
     volumes:
       - rifter-grafana:/var/lib/grafana
       - ./deploy/observability/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./deploy/observability/grafana-dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./deploy/observability/grafana-dashboards:/etc/grafana/provisioning/dashboards:ro
     ports:
       - '127.0.0.1:3001:3000'
     depends_on:

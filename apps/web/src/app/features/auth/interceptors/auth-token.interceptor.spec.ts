@@ -25,6 +25,7 @@ describe('authTokenInterceptor', () => {
     httpClient.get('http://api.test/matches').subscribe();
     const req = controller.expectOne('http://api.test/matches');
     expect(req.request.headers.get('X-Rifter-Token')).toBe('token-123');
+    expect(req.request.withCredentials).toBe(true);
     req.flush([]);
   });
 
@@ -33,6 +34,7 @@ describe('authTokenInterceptor', () => {
     httpClient.get('http://api.test/matches').subscribe();
     const req = controller.expectOne('http://api.test/matches');
     expect(req.request.headers.has('X-Rifter-Token')).toBe(false);
+    expect(req.request.withCredentials).toBe(true);
     req.flush([]);
   });
 
@@ -41,6 +43,7 @@ describe('authTokenInterceptor', () => {
     httpClient.get('http://other.test/data').subscribe();
     const req = controller.expectOne('http://other.test/data');
     expect(req.request.headers.has('X-Rifter-Token')).toBe(false);
+    expect(req.request.withCredentials).toBe(false);
     req.flush({});
   });
 
@@ -49,6 +52,7 @@ describe('authTokenInterceptor', () => {
     httpClient.get('http://api.test.evil.test/data').subscribe();
     const req = controller.expectOne('http://api.test.evil.test/data');
     expect(req.request.headers.has('X-Rifter-Token')).toBe(false);
+    expect(req.request.withCredentials).toBe(false);
     req.flush({});
   });
 });

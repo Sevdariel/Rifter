@@ -1,0 +1,16 @@
+{$API_DOMAIN}
+
+encode zstd gzip
+reverse_proxy api:3000
+
+# Prometheus scrapes /metrics over the private compose network. Do not expose
+# the operational surface through the public ingress.
+route /metrics {
+  respond 404
+}
+
+header {
+  Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  X-Content-Type-Options "nosniff"
+  Referrer-Policy "no-referrer"
+}

@@ -7,9 +7,14 @@ import { sameOrigin } from '../helpers/same-origin';
 /** Attaches the dev bearer token to requests targeting the configured API origin. */
 export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
   const config = inject(AppConfig);
-  const token = config.apiToken;
-  if (!token || !sameOrigin(req.url, config.apiBaseUrl)) {
+  if (!sameOrigin(req.url, config.apiBaseUrl)) {
     return next(req);
   }
-  return next(req.clone({ setHeaders: { 'X-Rifter-Token': token } }));
+  const token = config.apiToken;
+  return next(
+    req.clone({
+      withCredentials: true,
+      setHeaders: token ? { 'X-Rifter-Token': token } : {},
+    }),
+  );
 };

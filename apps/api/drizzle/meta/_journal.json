@@ -29,6 +29,13 @@
       "when": 1796494169102,
       "tag": "0003_failure-capture",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798159268053,
+      "tag": "0004_rso-sessions",
+      "breakpoints": true
     }
   ]
 }

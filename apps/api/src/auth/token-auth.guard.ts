@@ -5,6 +5,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import type { Env } from "../config/env.validation";
 import type { AuthenticatedRequest } from "./identity";
+import { AuthSessionService } from "./auth-session.service";
 import { IdentityResolver } from "./identity";
 import { IS_PUBLIC_KEY } from "./public.decorator";
 
@@ -16,10 +17,10 @@ function tokensEqual(provided: string, expected: string): boolean {
 }
 
 /**
- * Requires the X-Rifter-Token custom header on every non-public route.
- * The token is the real auth check; the custom header adds CSRF protection
- * because cross-origin browser sends need a preflight the CORS allowlist
- * rejects (DNS rebinding is out of scope while the token is required).
+ * Requires either the machine X-Rifter-Token credential or a valid browser
+ * session cookie on every non-public route. Browser cookies are SameSite=Strict
+ * and bearer use requires a custom header, so cross-site browser sends cannot
+ * authenticate a mutation without passing the CORS allowlist.
  */
 @Injectable()
 export class TokenAuthGuard implements CanActivate {
@@ -27,6 +28,7 @@ export class TokenAuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly configService: ConfigService<Env, true>,
     private readonly identityResolver: IdentityResolver,
+    private readonly authSessionService: AuthSessionService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -37,10 +39,18 @@ export class TokenAuthGuard implements CanActivate {
     const expected = this.configService.get("API_AUTH_TOKEN", { infer: true });
     const header = request.headers["x-rifter-token"];
     const token = Array.isArray(header) ? header[0] : header;
-    if (typeof token !== "string" || !tokensEqual(token, expected)) {
+    if (typeof token === "string") {
+      if (!tokensEqual(token, expected)) {
+        throw new UnauthorizedException();
+      }
+      request.identity = await this.identityResolver.resolve(request);
+      return true;
+    }
+    const puuid = await this.authSessionService.resolvePuuid(request);
+    if (!puuid) {
       throw new UnauthorizedException();
     }
-    request.identity = await this.identityResolver.resolve(request);
+    request.identity = { puuid };
     return true;
   }
 }

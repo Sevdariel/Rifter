@@ -1,5 +1,12 @@
 # API (`apps/api`)
 
+## Authentication
+
+Machine/development clients use the shared `X-Rifter-Token` bearer. Browser
+players authenticate through Riot Sign-On and an opaque server-side session
+cookie; see `docs/rso.md`. Public production deployments must not ship the
+shared token in static web configuration.
+
 ## Purpose
 
 Rifter's NestJS backend. It holds the Riot API key, serves match data and analysis reports to the desktop and web apps, and manages the local Ollama process. It is a localhost-first, single-user service: it binds to loopback, requires a shared token on every non-public route, and is written stateless so a later public deploy is a lift-and-shift behind real auth (RSO).
