@@ -23,6 +23,10 @@ native-tls = "0.2"
 tokio-tungstenite = { version = "0.29", features = ["native-tls"] }
 futures-util = "0.3"
 log = { version = "0.4", features = ["max_level_debug"] }
+# OS keychain abstraction for the API token. v3.6.3 is MIT/Apache-2.0,
+# actively maintained, was published months ago, and uses the native Windows
+# Credential Manager / macOS Keychain backends without Linux-only services.
+keyring = { version = "=3.6.3", default-features = false, features = ["apple-native", "windows-native"] }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.build-dependencies]
 tauri-build = "=2.8.1"

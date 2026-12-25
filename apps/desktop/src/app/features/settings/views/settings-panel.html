@@ -1,0 +1,60 @@
+<rif-panel title="Capture and sync settings" i18n-title>
+  @if (!available) {
+  <p i18n>Capture settings are only available in the native app.</p>
+  } @else if (settings.error()) {
+  <p role="alert" i18n>Could not load capture settings.</p>
+  } @else if (settings.value(); as current) {
+  <div class="setting-row">
+    <label>
+      <input
+        type="checkbox"
+        [checked]="current.recordingEnabled"
+        [disabled]="saving()"
+        (change)="setRecording($event)"
+      />
+      <span i18n>Record matches locally</span>
+    </label>
+    <p class="setting-help" i18n>Disabling this stops unsaved live capture immediately.</p>
+  </div>
+
+  <div class="setting-row">
+    <label>
+      <input
+        type="checkbox"
+        [checked]="current.syncEnabled"
+        [disabled]="saving() || !current.uploadConfigured"
+        (change)="setSync($event)"
+      />
+      <span i18n>Automatically sync completed replays</span>
+    </label>
+    <p class="setting-help" i18n>Replay upload starts only after a match ends and uses the configured API.</p>
+  </div>
+
+  <form class="upload-form" (submit)="configureUpload($event)">
+    <rif-input label="API base URL" i18n-label type="url" [(value)]="apiBaseUrl" [disabled]="saving()" />
+    <rif-input
+      label="API token"
+      i18n-label
+      type="password"
+      [(value)]="apiToken"
+      [disabled]="saving()"
+      placeholder="Stored only in the OS keychain"
+      i18n-placeholder
+    />
+    <div class="actions">
+      <button rifButton type="submit" variant="primary" [disabled]="saving()" [loading]="saving()" i18n>
+        Save upload credentials
+      </button>
+      @if (current.uploadConfigured) {
+      <button rifButton type="button" variant="destructive" [disabled]="saving()" (click)="clearUpload()" i18n>
+        Remove upload credentials
+      </button>
+      }
+    </div>
+  </form>
+  @if (actionError()) {
+  <p role="alert">{{ actionError() }}</p>
+  } } @else {
+  <p role="status" i18n>Loading capture settings…</p>
+  }
+</rif-panel>

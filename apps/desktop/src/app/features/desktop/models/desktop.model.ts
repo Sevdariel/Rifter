@@ -12,3 +12,10 @@ export interface ReplayPlayback {
   paused: boolean;
   speed: number;
 }
+
+export interface DesktopSettings {
+  recordingEnabled: boolean;
+  syncEnabled: boolean;
+  apiBaseUrl: string | null;
+  uploadConfigured: boolean;
+}

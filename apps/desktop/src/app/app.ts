@@ -2,10 +2,11 @@ import { Component, inject, resource } from '@angular/core';
 import { Panel } from '@rifter/ui';
 
 import { DesktopBridge } from './features/desktop/services/desktop-bridge';
+import { SettingsPanel } from './features/settings/views/settings-panel';
 
 @Component({
   selector: 'app-root',
-  imports: [Panel],
+  imports: [Panel, SettingsPanel],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

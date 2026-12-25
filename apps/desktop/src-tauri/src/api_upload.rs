@@ -21,37 +21,43 @@ struct SyncOneResponse {
     skipped: Option<String>,
 }
 
+fn valid_token(token: &str) -> bool {
+    token.len() >= 16 && token.bytes().all(|byte| byte.is_ascii_graphic())
+}
+
+fn validated_base_url(base_url: &str) -> Option<reqwest::Url> {
+    let mut url = reqwest::Url::parse(base_url).ok()?;
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return None;
+    }
+    let loopback = matches!(
+        url.host_str(),
+        Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
+    );
+    if url.scheme() != "https" && !(loopback && url.scheme() == "http") {
+        return None;
+    }
+    if !url.path().ends_with('/') {
+        let path = format!("{}/", url.path());
+        url.set_path(&path);
+    }
+    Some(url)
+}
+
 impl ApiUploadTransport {
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    pub(crate) fn from_env() -> Option<Self> {
-        let base = std::env::var("RIFTER_API_BASE_URL").ok()?;
-        let token = std::env::var("RIFTER_API_TOKEN").ok()?;
-        Self::new(&base, token)
+    pub(crate) fn config_valid(base_url: &str, token: &str) -> bool {
+        validated_base_url(base_url).is_some() && valid_token(token)
     }
 
     pub(crate) fn new(base_url: &str, token: String) -> Option<Self> {
-        let mut base_url = reqwest::Url::parse(base_url).ok()?;
-        if !base_url.username().is_empty()
-            || base_url.password().is_some()
-            || base_url.query().is_some()
-            || base_url.fragment().is_some()
-        {
+        if !valid_token(&token) {
             return None;
         }
-        let loopback = matches!(
-            base_url.host_str(),
-            Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
-        );
-        if base_url.scheme() != "https" && !(loopback && base_url.scheme() == "http") {
-            return None;
-        }
-        if token.len() < 16 || !token.bytes().all(|byte| byte.is_ascii_graphic()) {
-            return None;
-        }
-        if !base_url.path().ends_with('/') {
-            let path = format!("{}/", base_url.path());
-            base_url.set_path(&path);
-        }
+        let base_url = validated_base_url(base_url)?;
         let client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .timeout(API_TIMEOUT)

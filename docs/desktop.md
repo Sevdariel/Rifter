@@ -15,21 +15,30 @@ Retryable failures wait 5, 10, 20, 40, then 80 seconds; the sixth failed
 attempt, or any permanent failure, ends the job. Attempts and deadlines
 survive restart; terminal jobs also retain their deduplication entry.
 
-The native runtime connects the queue to an opt-in API worker. Set
-`RIFTER_API_BASE_URL` and `RIFTER_API_TOKEN` before starting the desktop app:
-the base URL must be HTTPS, except loopback HTTP for local development, and
-the token is the backend machine credential. The token stays in process memory
-and is never written to the journal. When a stable `.rofl` is ready, the worker
-derives the full Match-V5 ID from the replay filename, syncs that match if
-needed, and uploads the `.rofl` plus the matching Live Client Data JSON. The
-API's conditional-create contract makes retries after a crash idempotent.
+The native runtime connects the queue to an opt-in API worker. In the desktop
+settings the user enters the API base URL and machine credential; the URL must
+be HTTPS, except loopback HTTP for local development. The credential is written
+only to the OS keychain (Windows Credential Manager or macOS Keychain), is never
+written to the settings file or upload journal, and is read back into memory only
+when the worker needs it. Saving valid credentials enables automatic sync; the
+separate sync switch can disable it later without deleting the credential.
+Automatic recording is enabled by default, while sync remains off until explicit
+credential configuration. Both switches are persisted and are respected by the
+running worker without an app restart.
 
-This environment-variable transport is a development/self-hosted opt-in. It is
-not the end-user production authentication model: a distributed desktop app
-must not carry the shared machine token. Production desktop sign-in needs a
-per-user device authorization flow or OS-keychain-backed token storage before
-the upload worker is enabled there. Without the two variables, replay capture
-remains local by default.
+When a stable `.rofl` is ready and sync is enabled, the worker derives the full
+Match-V5 ID from the replay filename, syncs that match if needed, and uploads
+the `.rofl` plus the matching Live Client Data JSON. The API's
+conditional-create contract makes retries after a crash idempotent. Disabling
+recording discards the unsaved in-progress buffer; disabling sync pauses pending
+uploads without deleting their journal entries.
+
+This machine-credential transport is a development/self-hosted opt-in. It is not
+the end-user production authentication model: a distributed desktop app must not
+use one shared machine token across users. Production desktop sign-in still needs
+a per-user device authorization flow issuing user-scoped tokens; those tokens can
+use the same OS-keychain storage path. Without configured credentials, replay
+capture remains local by default.
 
 Rifter Desktop is a Windows and macOS companion for the web app. While it is
 running, it discovers the locally running League client, records your own visible
@@ -72,9 +81,12 @@ native bundle locally after the shared packages have been built.
   `seek_replay` accepts validated playback time, pause and speed values and
   forwards them to the fixed loopback replay endpoint for post-match review;
   it accepts no paths, URLs or shell input.
-- The main window can invoke only these five commands. No filesystem or shell
-  plugins, remote origins, or external scripts are enabled. The CSP allows local
-  Tauri IPC and inline styles for Angular; only development allows the loopback
+- The main window can invoke only the registered status, replay-seek, and
+  settings commands. Settings commands accept typed booleans, one validated API
+  base URL, and one credential for keychain storage; they never accept arbitrary
+  paths, shell input, or filesystem scopes. No filesystem or shell plugins,
+  remote origins, or external scripts are enabled. The CSP allows local Tauri
+  IPC and inline styles for Angular; only development allows the loopback
   dev-server WebSocket.
 - Tauri v2 supplies the supported native webviews and IPC (MIT/Apache-2.0);
   Serde serializes command payloads (MIT/Apache-2.0). Versions are resolved in
@@ -123,5 +135,8 @@ hidden information, or run while a live game is being coached.
   failed or unsupported downloads report failure.
 - Reqwest and native-tls provide local HTTP and TLS; Tokio and Tokio Tungstenite
   run the bounded gameflow loop and WebSocket subscription. Sysinfo finds
-  the installed client's executable without shelling out. These dependencies
-  are resolved in the Cargo lockfile. Tests use fixtures without a live client.
+  the installed client's executable without shelling out. Keyring 3.6.3
+  (MIT/Apache-2.0, published before adoption) is the narrow cross-platform
+  abstraction over Windows Credential Manager and macOS Keychain used only for
+  the API token. These dependencies are resolved in the Cargo lockfile. Tests
+  use fixtures without a live client.

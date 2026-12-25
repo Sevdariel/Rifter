@@ -1,7 +1,7 @@
 import { Service } from '@angular/core';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 
-import type { AppInfo, HealthStatus, ReplayPlayback } from '../models/desktop.model';
+import type { AppInfo, DesktopSettings, HealthStatus, ReplayPlayback } from '../models/desktop.model';
 
 @Service()
 export class DesktopBridge {
@@ -21,5 +21,25 @@ export class DesktopBridge {
       paused: playback.paused,
       speed: playback.speed,
     });
+  }
+
+  public desktopSettings(): Promise<DesktopSettings> {
+    return invoke<DesktopSettings>('get_desktop_settings');
+  }
+
+  public setRecordingEnabled(enabled: boolean): Promise<void> {
+    return invoke<void>('set_recording_enabled', { enabled });
+  }
+
+  public setSyncEnabled(enabled: boolean): Promise<void> {
+    return invoke<void>('set_sync_enabled', { enabled });
+  }
+
+  public configureUpload(baseUrl: string, token: string): Promise<void> {
+    return invoke<void>('configure_upload', { baseUrl, token });
+  }
+
+  public clearUpload(): Promise<void> {
+    return invoke<void>('clear_upload');
   }
 }
