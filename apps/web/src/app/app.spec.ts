@@ -23,4 +23,12 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand')?.textContent).toContain('Rifter');
   });
+
+  it('keeps diagnostic developer routes out of product navigation', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Matches');
+    expect(compiled.textContent).not.toContain('Developer tools');
+  });
 });

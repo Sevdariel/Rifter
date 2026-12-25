@@ -1,7 +1,6 @@
 import type { AnalyzeTimings, OllamaUsage } from '@rifter/analysis';
 
 // Wire DTOs mirror apps/api analysis response types — dates arrive as ISO strings.
-// Dev-harness copies; the product UI contract layer replaces these.
 
 export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 

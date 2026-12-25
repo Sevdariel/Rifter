@@ -1,5 +1,4 @@
 // Wire DTOs mirror apps/api matches response types — dates arrive as ISO strings.
-// Dev-harness copies; the product UI contract layer replaces these.
 
 export interface MatchSummary {
   matchId: string;
