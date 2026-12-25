@@ -63,7 +63,7 @@ const envSchema = z
       .optional(),
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
-    RIOT_API_KEY: z.string().min(1).optional(),
+    RIOT_API_KEY: emptyAsUndefined(z.string().min(1).optional()),
     // Riot shard labels only — a route containing URL-significant chars would
     // redirect requests (and the X-Riot-Token header) to a different host.
     RIOT_REGIONAL_ROUTE: z
