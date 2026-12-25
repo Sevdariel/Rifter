@@ -1,0 +1,25 @@
+.update-help,
+.update-notes {
+  color: var(--rt-color-text-muted);
+}
+
+.update-notes {
+  white-space: pre-wrap;
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rt-space-8);
+  margin-block-start: var(--rt-space-12);
+}
+
+.update-progress {
+  display: grid;
+  gap: var(--rt-space-8);
+  margin-block-start: var(--rt-space-12);
+}
+
+.update-progress progress {
+  inline-size: 100%;
+}

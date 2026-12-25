@@ -3,10 +3,11 @@ import { Panel } from '@rifter/ui';
 
 import { DesktopBridge } from './features/desktop/services/desktop-bridge';
 import { SettingsPanel } from './features/settings/views/settings-panel';
+import { UpdatePanel } from './features/updates/views/update-panel';
 
 @Component({
   selector: 'app-root',
-  imports: [Panel, SettingsPanel],
+  imports: [Panel, SettingsPanel, UpdatePanel],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

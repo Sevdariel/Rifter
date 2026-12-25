@@ -1,0 +1,50 @@
+<rif-panel title="Application updates" i18n-title>
+  @if (!available) {
+  <p i18n>Updates are only available in the native app.</p>
+  } @else if (update.error()) {
+  <p role="alert" i18n>Updates are currently unavailable.</p>
+  <p class="update-help" i18n>The installed application keeps working; no update is applied.</p>
+  } @else if (update.hasValue()) { @if (update.value(); as availableUpdate) {
+  <p role="status"><span i18n>Version</span> {{ availableUpdate.version }} <span i18n>is available.</span></p>
+  @if (availableUpdate.notes) {
+  <p class="update-notes">{{ availableUpdate.notes }}</p>
+  }
+  <p class="update-help" i18n>Updates are verified with a release signature before installation.</p>
+  <div class="update-actions">
+    <button
+      rifButton
+      type="button"
+      variant="primary"
+      [disabled]="installState() === 'installing' || installState() === 'failed' || update.isLoading()"
+      [loading]="installState() === 'installing'"
+      (click)="installUpdate()"
+      i18n
+    >
+      Install update
+    </button>
+    <button rifButton type="button" [disabled]="installState() === 'installing'" (click)="checkAgain()" i18n>
+      Check again
+    </button>
+  </div>
+  @if (installState() === 'installing') {
+  <div class="update-progress" role="status">
+    <p i18n>Downloading and installing the verified update…</p>
+    @if (progressPercent() !== null) {
+    <progress max="100" [value]="progressPercent()">{{ progressPercent() }}%</progress>
+    } @else {
+    <progress i18n-label aria-label="Update download progress"></progress>
+    }
+  </div>
+  } @else if (installState() === 'installed') {
+  <p role="status" i18n>The update was installed. Restart Rifter if it does not restart automatically.</p>
+  } @else if (installState() === 'failed') {
+  <p role="alert" i18n>
+    The update could not be installed. The current application was left unchanged. Check for updates before retrying.
+  </p>
+  } } @else {
+  <p role="status" i18n>Rifter is up to date.</p>
+  <button rifButton type="button" (click)="checkAgain()" i18n>Check again</button>
+  } } @else {
+  <p role="status" i18n>Checking for updates…</p>
+  }
+</rif-panel>

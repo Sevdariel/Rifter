@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop-status",
-  "description": "Runtime status, replay playback, and user-controlled capture settings for the main window.",
+  "description": "Runtime status, user-controlled capture settings, and user-initiated application updates for the main window.",
   "windows": ["main"],
   "permissions": [
     "allow-health-check",
@@ -12,6 +12,8 @@
     "allow-set-recording-enabled",
     "allow-set-sync-enabled",
     "allow-configure-upload",
-    "allow-clear-upload"
+    "allow-clear-upload",
+    "allow-check-desktop-update",
+    "allow-install-desktop-update"
   ]
 }

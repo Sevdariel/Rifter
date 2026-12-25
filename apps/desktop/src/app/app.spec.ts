@@ -4,7 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './app';
 
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: vi.fn() }));
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(),
+  isTauri: vi.fn(),
+  Channel: class<T> {
+    public constructor(public readonly onmessage?: (response: T) => void) {}
+  },
+}));
 
 describe('Desktop shell', () => {
   beforeEach(() => vi.resetAllMocks());

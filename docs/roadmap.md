@@ -19,7 +19,7 @@ Pipeline: Match-V5 → deterministic metrics → moment detection → local LLM 
 
 ### Post-MVP backlog implementation
 
-- **Desktop** — Windows/macOS Tauri scaffold, read-only Live Client Data capture, LCU gameflow watch, ownership-confirmed `.rofl` download, replay watcher, persistent retrying upload queue, OS keychain credential storage, visible recording/sync settings, and replay playback bridge.
+- **Desktop** — Windows/macOS Tauri scaffold, read-only Live Client Data capture, LCU gameflow watch, ownership-confirmed `.rofl` download, replay watcher, persistent retrying upload queue, OS keychain credential storage, visible recording/sync settings, replay playback bridge, signed-update client, and controlled draft-release pipeline.
 - **Replays/data** — parser decision and metadata-only Rust parser, documented retention policy and deterministic cleanup planner, MinIO/S3-compatible object storage, replay upload validation, clip slicing, and full-tier 2D fragment player.
 - **AI** — report cache keyed by player/match/contract/prompt versions, `num_ctx` sizing, candidate-index snap semantics, bounded failure capture, and operator model-eval harness.
 - **Auth** — RSO login/callback/logout, single-use state, opaque server-side browser sessions, and machine-token development/self-hosted access.
@@ -34,7 +34,8 @@ These are not hidden implementation gaps that can be finished by editing this re
 3. Run the model-eval harness on suitable local hardware across the full fixture set in `pl` and `en`, manually inspect coaching quality, verify licenses and exact Ollama digests, then replace remaining `TBD` manifest digests.
 4. Reassess gameplay-payload `.rofl` decoding separately with patch-specific fixtures, licensing, Riot compliance, and resource measurements. The v1 parser intentionally reads metadata only.
 5. Add production per-user desktop sign-in before distributing desktop sync broadly; the current machine-token upload transport is documented as development/self-hosted opt-in.
-6. Review and formally accept the implemented Figma view nodes per `docs/design/acceptance.md` before treating the design gate as complete.
+6. Generate the desktop updater key pair, commit the public key in `apps/desktop/src-tauri/updater.pub`, configure `TAURI_SIGNING_PRIVATE_KEY` in the protected `desktop-release-signing` environment, run the manual release workflow, inspect the draft release, and publish it explicitly.
+7. Review and formally accept the implemented Figma view nodes per `docs/design/acceptance.md` before treating the design gate as complete.
 
 ## Follow-up hardening candidates
 

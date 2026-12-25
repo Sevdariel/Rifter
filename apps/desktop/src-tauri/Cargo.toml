@@ -16,6 +16,10 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "rt"] }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 tauri = { version = "=2.13.1", default-features = false, features = ["wry"] }
+# Official updater: artifact signature verification cannot be disabled; 2.14.1
+# keeps the 2.x line current and includes signed-version validation plus install fixes.
+# v2 uses signed installers directly on Windows; the legacy zip feature stays disabled.
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }
 sysinfo = { version = "0.38", default-features = false, features = ["system"] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "rt", "time", "net", "sync"] }
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "query"] }
@@ -28,5 +32,6 @@ log = { version = "0.4", features = ["max_level_debug"] }
 # Credential Manager / macOS Keychain backends without Linux-only services.
 keyring = { version = "=3.6.3", default-features = false, features = ["apple-native", "windows-native"] }
 
-[target.'cfg(any(target_os = "windows", target_os = "macos"))'.build-dependencies]
+
+[build-dependencies]
 tauri-build = "=2.8.1"
