@@ -39,6 +39,8 @@ describe("api e2e (security pipeline)", () => {
   let priorToken: string | undefined;
   let priorPuuid: string | undefined;
   let priorDatabaseUrl: string | undefined;
+  let priorReviewerCode: string | undefined;
+  let priorReviewerRedirect: string | undefined;
 
   beforeAll(async () => {
     // Env must be set before the AppModule import: ConfigModule.forRoot
@@ -48,9 +50,13 @@ describe("api e2e (security pipeline)", () => {
     priorToken = process.env.API_AUTH_TOKEN;
     priorPuuid = process.env.DEV_PUUID;
     priorDatabaseUrl = process.env.DATABASE_URL;
+    priorReviewerCode = process.env.STAGING_REVIEWER_CODE;
+    priorReviewerRedirect = process.env.STAGING_REVIEWER_REDIRECT_URL;
     process.env.API_AUTH_TOKEN = TOKEN;
     process.env.DEV_PUUID = "e2e-puuid";
     process.env.DATABASE_URL = "postgres://127.0.0.1:1/rifter";
+    process.env.STAGING_REVIEWER_CODE = "a".repeat(48);
+    process.env.STAGING_REVIEWER_REDIRECT_URL = "https://staging.example.test/";
     const { AppModule } = await import("./app.module");
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -68,6 +74,8 @@ describe("api e2e (security pipeline)", () => {
       ["API_AUTH_TOKEN", priorToken],
       ["DEV_PUUID", priorPuuid],
       ["DATABASE_URL", priorDatabaseUrl],
+      ["STAGING_REVIEWER_CODE", priorReviewerCode],
+      ["STAGING_REVIEWER_REDIRECT_URL", priorReviewerRedirect],
     ] as const) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
@@ -144,6 +152,31 @@ describe("api e2e (security pipeline)", () => {
       },
     });
     expect(res.headers.get("access-control-allow-origin")).toBe("http://localhost:4200");
+  });
+
+  it("serves the no-store staging reviewer form without exposing configuration", async () => {
+    const res = await fetch(`${base}/auth/staging/reviewer`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("content-type")).toContain("text/html");
+    const html = await res.text();
+    expect(html).toContain("Rifter staging review access");
+    expect(html).toContain('type="password"');
+    expect(html).not.toContain(process.env.STAGING_REVIEWER_CODE ?? "missing");
+  });
+
+  it("parses urlencoded reviewer sign-in and rejects a bad code without leaking it", async () => {
+    const res = await fetch(`${base}/auth/staging/reviewer`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "code=bad-code",
+      redirect: "manual",
+    });
+    expect(res.status).toBe(401);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const html = await res.text();
+    expect(html).toContain("reviewer code is invalid");
+    expect(html).not.toContain("bad-code");
   });
 
   it("sets helmet headers and hides x-powered-by", async () => {

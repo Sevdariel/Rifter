@@ -132,4 +132,25 @@ describe("validateEnv", () => {
       validateEnv({ ...BASE, ...rso, NODE_ENV: "production", RSO_POST_LOGIN_REDIRECT: "http://app.example.test/" }),
     ).toThrow();
   });
+
+  it("requires paired high-entropy staging reviewer settings and HTTPS production redirects", () => {
+    const reviewer = {
+      STAGING_REVIEWER_CODE: "a".repeat(48),
+      STAGING_REVIEWER_REDIRECT_URL: "https://staging.example.test/",
+    };
+    const env = validateEnv({ ...BASE, ...reviewer, STAGING_REVIEWER_SESSION_TTL_HOURS: "48" });
+    expect(env.STAGING_REVIEWER_CODE).toBe(reviewer.STAGING_REVIEWER_CODE);
+    expect(env.STAGING_REVIEWER_SESSION_TTL_HOURS).toBe(48);
+
+    expect(() => validateEnv({ ...BASE, STAGING_REVIEWER_CODE: reviewer.STAGING_REVIEWER_CODE })).toThrow();
+    expect(() => validateEnv({ ...BASE, ...reviewer, STAGING_REVIEWER_CODE: "short" })).toThrow();
+    expect(() =>
+      validateEnv({
+        ...BASE,
+        ...reviewer,
+        NODE_ENV: "production",
+        STAGING_REVIEWER_REDIRECT_URL: "http://staging.example.test/",
+      }),
+    ).toThrow();
+  });
 });

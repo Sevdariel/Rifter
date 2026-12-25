@@ -22,14 +22,14 @@ Pipeline: Match-V5 → deterministic metrics → moment detection → local LLM 
 - **Desktop** — Windows/macOS Tauri scaffold, read-only Live Client Data capture, LCU gameflow watch, ownership-confirmed `.rofl` download, replay watcher, persistent retrying upload queue, OS keychain credential storage, visible recording/sync settings, replay playback bridge, signed-update client, and controlled draft-release pipeline.
 - **Replays/data** — parser decision and metadata-only Rust parser, documented retention policy and deterministic cleanup planner, MinIO/S3-compatible object storage, replay upload validation, clip slicing, and full-tier 2D fragment player.
 - **AI** — report cache keyed by player/match/contract/prompt versions, `num_ctx` sizing, candidate-index snap semantics, bounded failure capture, and operator model-eval harness.
-- **Auth** — RSO login/callback/logout, single-use state, opaque server-side browser sessions, and machine-token development/self-hosted access.
-- **Deploy/observability/CI** — Vercel static web configuration, production API/Caddy compose assets, migration container, uptime workflow, Prometheus/Grafana/Loki/Alloy assets, GitHub Actions unit/build/config/compose checks, and Windows/macOS Rust matrix.
+- **Auth** — RSO login/callback/logout, single-use state, opaque server-side browser sessions, machine-token development/self-hosted access, and staging-only reviewer sessions for the private Riot review demo.
+- **Deploy/observability/CI** — Vercel static web configuration, production API/Caddy compose assets, private one-VPS staging compose with deterministic sanitized demo seed and legal-page mounts, migration container, uptime workflow, Prometheus/Grafana/Loki/Alloy assets, GitHub Actions unit/build/config/compose checks, and Windows/macOS Rust matrix.
 
 ## Remaining external or operator work
 
 These are not hidden implementation gaps that can be finished by editing this repository alone:
 
-1. Register the product in the Riot Developer Portal, obtain production credentials, and configure production `RSO_*`/Riot secrets.
+1. Buy/configure the staging domain+VPS, complete the legal templates and secrets in `deploy/staging/.env`, run `node scripts/check-staging-package.mjs`, deploy the private staging package, then register the product in the Riot Developer Portal with the evidence package. After approval, configure production `RSO_*`/Riot secrets.
 2. Execute the approved deployment with real accounts, managed Postgres/S3, DNS, Vercel, uptime target, and explicit operator approval.
 3. Run the model-eval harness on suitable local hardware across the full fixture set in `pl` and `en`, manually inspect coaching quality, verify licenses and exact Ollama digests, then replace remaining `TBD` manifest digests.
 4. Reassess gameplay-payload `.rofl` decoding separately with patch-specific fixtures, licensing, Riot compliance, and resource measurements. The v1 parser intentionally reads metadata only.

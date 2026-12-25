@@ -1,0 +1,147 @@
+name: rifter-staging
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in deploy/staging/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/staging/.env} # ggignore — compose interpolation, not a literal secret
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in deploy/staging/.env}
+    volumes:
+      - rifter-staging-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  minio:
+    build:
+      context: ../..
+      dockerfile: deploy/minio.Dockerfile
+    command: ['server', '/data']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in deploy/staging/.env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in deploy/staging/.env} # ggignore — compose interpolation, not a literal secret
+    volumes:
+      - rifter-staging-minio:/data
+    healthcheck:
+      test: ['CMD', '/usr/bin/mc', 'ready', 'local']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  minio-init:
+    image: cgr.dev/chainguard/minio-client@sha256:6bca8665beeac562caf45207060372e49e24b60a94eded2107d78a10345852c3
+    environment:
+      MC_HOST_rifter: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+    command: ['mb', '--ignore-existing', 'rifter/${S3_BUCKET:-rifter-staging-replays}']
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: 'no'
+
+  migrate:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: build
+    command: pnpm -C apps/api db:migrate
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  seed:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: build
+    command: node apps/api/scripts/seed-staging-demo.mjs
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      STAGING_DEMO_MATCH_COUNT: ${STAGING_DEMO_MATCH_COUNT:-3}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: 'no'
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:?set API_AUTH_TOKEN in deploy/staging/.env}
+      DEV_PUUID: puuid-target
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      CORS_ORIGINS: ${WEB_ORIGIN:?set WEB_ORIGIN in deploy/staging/.env}
+      S3_BUCKET: ${S3_BUCKET:-rifter-staging-replays}
+      S3_REGION: us-east-1
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      RIOT_API_KEY: ${RIOT_API_KEY:-}
+      RIOT_REGIONAL_ROUTE: ${RIOT_REGIONAL_ROUTE:-europe}
+      RIOT_PLATFORM_ROUTE: ${RIOT_PLATFORM_ROUTE:-euw1}
+      RSO_CLIENT_ID: ${RSO_CLIENT_ID:-}
+      RSO_CLIENT_SECRET: ${RSO_CLIENT_SECRET:-}
+      RSO_REDIRECT_URI: ${RSO_REDIRECT_URI:-}
+      RSO_POST_LOGIN_REDIRECT: ${RSO_POST_LOGIN_REDIRECT:-}
+      STAGING_REVIEWER_CODE: ${STAGING_REVIEWER_CODE:?set STAGING_REVIEWER_CODE in deploy/staging/.env}
+      STAGING_REVIEWER_REDIRECT_URL: ${WEB_ORIGIN}/
+      STAGING_REVIEWER_SESSION_TTL_HOURS: ${STAGING_REVIEWER_SESSION_TTL_HOURS:-72}
+      ANALYSIS_WORKER_ENABLED: ${ANALYSIS_WORKER_ENABLED:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${API_SENTRY_DSN:-}
+    expose:
+      - '3000'
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_BASE_URL: https://${API_DOMAIN:?set API_DOMAIN in deploy/staging/.env}
+      SENTRY_DSN: ${WEB_SENTRY_DSN:-}
+    volumes:
+      - ./web-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./legal:/usr/share/nginx/html/legal:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10-alpine
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:?set WEB_DOMAIN in deploy/staging/.env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in deploy/staging/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - rifter-staging-caddy-data:/data
+      - rifter-staging-caddy-config:/config
+    ports:
+      - '80:80'
+      - '443:443'
+    depends_on:
+      - web
+      - api
+    restart: unless-stopped
+
+volumes:
+  rifter-staging-pgdata:
+  rifter-staging-minio:
+  rifter-staging-caddy-data:
+  rifter-staging-caddy-config:

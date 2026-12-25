@@ -16,17 +16,17 @@ describe("AuthSessionService", () => {
 
   it("resolves a puuid through the token hash and revokes the same hash", async () => {
     const repository = {
-      findSessionPuuid: vi.fn(async () => "player-puuid"),
+      findSession: vi.fn(async () => ({ puuid: "player-puuid", sessionKind: "rso" })),
       deleteSession: vi.fn(async () => undefined),
     };
     const service = new AuthSessionService(repository as never);
     const request = { headers: { cookie: `rifter_session=${token}` } } as Request;
 
-    await expect(service.resolvePuuid(request)).resolves.toBe("player-puuid");
+    await expect(service.resolveSession(request)).resolves.toEqual({ puuid: "player-puuid", sessionKind: "rso" });
     await service.revoke(request);
 
     const hash = sessionTokenHash(token);
-    expect(repository.findSessionPuuid).toHaveBeenCalledWith(hash, expect.any(Date));
+    expect(repository.findSession).toHaveBeenCalledWith(hash, expect.any(Date));
     expect(repository.deleteSession).toHaveBeenCalledWith(hash);
   });
 });

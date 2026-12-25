@@ -25,12 +25,13 @@ expires.
 
 ## Endpoints
 
-| Endpoint                 | Auth           | Purpose                                          |
-| ------------------------ | -------------- | ------------------------------------------------ |
-| `GET /auth/rso/login`    | public         | Start the Riot redirect                          |
-| `GET /auth/rso/callback` | public         | Complete OAuth and set the session cookie        |
-| `GET /auth/me`           | bearer/session | Return the resolved player identity              |
-| `POST /auth/logout`      | bearer/session | Delete the server-side session and expire cookie |
+| Endpoint                          | Auth                 | Purpose                                             |
+| --------------------------------- | -------------------- | --------------------------------------------------- |
+| `GET /auth/rso/login`             | public               | Start the Riot redirect                             |
+| `GET /auth/rso/callback`          | public               | Complete OAuth and set the session cookie           |
+| `GET /auth/me`                    | bearer/session       | Return the resolved player identity                 |
+| `POST /auth/logout`               | bearer/session       | Delete the server-side session and expire cookie    |
+| `GET/POST /auth/staging/reviewer` | public, staging-only | Exchange a private reviewer code for a demo session |
 
 ## Cookie and session properties
 
@@ -50,6 +51,18 @@ The existing `X-Rifter-Token` shared bearer remains the machine/development
 credential. It must not be shipped in a public web bundle. Production web
 traffic uses the session cookie instead; CORS is origin-allowlisted and
 credentialed.
+
+## Private staging reviewer access
+
+`STAGING_REVIEWER_CODE` plus `STAGING_REVIEWER_REDIRECT_URL` enables a narrow
+staging-only sign-in form at `/auth/staging/reviewer`. It exists so a Riot
+reviewer can inspect a private deterministic demo before RSO approval; it is
+not account registration, not e-mail/password auth, and not a production
+substitute for RSO. The code must be independent, high-entropy, and rotated
+after review. Successful sign-in creates an opaque read-only server-side session bound to
+the sanitized fixture owner used by the staging seed.
+The endpoint is throttled and disabled with a 404 unless both values are set.
+See `docs/staging.md` before using it.
 
 ## Configuration
 
@@ -77,9 +90,11 @@ production use, the product owner must:
    `RSO_REDIRECT_URI`.
 4. Copy the issued RSO client ID/secret into the deployment secret store.
 5. Request/use a production Riot API key; do not ship a 24-hour development key.
-6. Confirm the displayed Riot legal notice and data usage remain compliant
+6. Use the private staging/evidence package in `docs/staging.md` and
+   `docs/riot-review/README.md` to demonstrate the product flow.
+7. Confirm the displayed Riot legal notice and data usage remain compliant
    with current Riot policies.
-7. Keep player opt-in explicit: no background collection for players who have
+8. Keep player opt-in explicit: no background collection for players who have
    not signed in, no replay library for other players' games, no live advice.
 
 Until those external steps are complete, RSO can be implemented and tested

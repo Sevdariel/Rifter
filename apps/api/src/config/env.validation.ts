@@ -41,6 +41,20 @@ const envSchema = z
       .max(24 * 90)
       .default(24 * 30),
 
+    STAGING_REVIEWER_CODE: emptyAsUndefined(
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{32,128}$/)
+        .optional(),
+    ),
+    STAGING_REVIEWER_REDIRECT_URL: emptyAsUndefined(z.url().optional()),
+    STAGING_REVIEWER_SESSION_TTL_HOURS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 7)
+      .default(72),
+
     DATABASE_URL: emptyAsUndefined(z.url().optional()),
     S3_BUCKET: z
       .string()
@@ -108,6 +122,9 @@ const envSchema = z
       ),
     { message: "Set all RSO variables or none" },
   )
+  .refine((env) => Boolean(env.STAGING_REVIEWER_CODE) === Boolean(env.STAGING_REVIEWER_REDIRECT_URL), {
+    message: "Set both staging reviewer access variables or neither",
+  })
   .refine(
     (env) => env.NODE_ENV !== "production" || !env.RSO_REDIRECT_URI || env.RSO_REDIRECT_URI.startsWith("https://"),
     {
@@ -120,6 +137,13 @@ const envSchema = z
       !env.RSO_POST_LOGIN_REDIRECT ||
       env.RSO_POST_LOGIN_REDIRECT.startsWith("https://"),
     { message: "Production post-login redirects must use HTTPS" },
+  )
+  .refine(
+    (env) =>
+      env.NODE_ENV !== "production" ||
+      !env.STAGING_REVIEWER_REDIRECT_URL ||
+      env.STAGING_REVIEWER_REDIRECT_URL.startsWith("https://"),
+    { message: "Production staging reviewer redirects must use HTTPS" },
   );
 
 export type Env = z.infer<typeof envSchema>;
