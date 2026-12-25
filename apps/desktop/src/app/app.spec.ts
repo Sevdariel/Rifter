@@ -12,6 +12,28 @@ vi.mock('@tauri-apps/api/core', () => ({
   },
 }));
 
+function mockDesktopIpc() {
+  vi.mocked(invoke).mockImplementation((command) => {
+    switch (command) {
+      case 'health_check':
+        return Promise.resolve({ status: 'ok' });
+      case 'app_info':
+        return Promise.resolve({ name: 'Rifter', version: '0.0.0' });
+      case 'get_desktop_settings':
+        return Promise.resolve({
+          recordingEnabled: false,
+          syncEnabled: false,
+          apiBaseUrl: null,
+          uploadConfigured: false,
+        });
+      case 'check_desktop_update':
+        return Promise.resolve(null);
+      default:
+        return Promise.reject(new Error(`Unexpected command: ${command}`));
+    }
+  });
+}
+
 describe('Desktop shell', () => {
   beforeEach(() => vi.resetAllMocks());
 
@@ -19,26 +41,28 @@ describe('Desktop shell', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await fixture.whenStable();
-    return fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    return fixture;
   }
 
   it('checks the native runtime and shows its version', async () => {
     vi.mocked(isTauri).mockReturnValue(true);
-    vi.mocked(invoke)
-      .mockResolvedValueOnce({ status: 'ok' })
-      .mockResolvedValueOnce({ name: 'Rifter', version: '0.0.0' });
+    mockDesktopIpc();
 
-    const host = await render();
+    const fixture = await render();
+    const host = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      expect(host.querySelector('[role=status]')?.textContent).toContain('Rifter 0.0.0');
+    });
 
     expect(invoke).toHaveBeenCalledWith('health_check');
     expect(invoke).toHaveBeenCalledWith('app_info');
-    expect(host.querySelector('[role=status]')?.textContent).toContain('Rifter 0.0.0');
   });
 
   it('does not call IPC in a browser', async () => {
     vi.mocked(isTauri).mockReturnValue(false);
 
-    expect((await render()).textContent).toContain('only available in the native app');
+    expect((await render()).nativeElement.textContent).toContain('only available in the native app');
     expect(invoke).not.toHaveBeenCalled();
   });
 
@@ -46,9 +70,11 @@ describe('Desktop shell', () => {
     vi.mocked(isTauri).mockReturnValue(true);
     vi.mocked(invoke).mockRejectedValue(new Error('IPC rejected'));
 
-    const host = await render();
-
-    expect(host.querySelector('[role=alert]')?.textContent).toContain('Could not connect');
+    const fixture = await render();
+    const host = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      expect(host.querySelector('[role=alert]')?.textContent).toContain('Could not connect');
+    });
     expect(host.textContent).not.toContain('IPC rejected');
   });
 });
