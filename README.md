@@ -4,21 +4,23 @@ AI coaching for League of Legends. Rifter analyzes your own games and produces a
 
 ## Status
 
-Local pipeline working end to end: match sync from Riot, queued LLM analysis via Ollama,
-persisted coaching reports, and web views for match history and coaching. See `docs/roadmap.md`
-for the MVP plan and backlog.
+The local post-match pipeline is implemented end to end: match sync from Riot, queued LLM analysis via Ollama,
+persisted coaching reports, product web views, desktop live capture/replay download/upload, replay fragments,
+and a 2D fragment player. RSO browser sign-in, production deployment assets, metrics, and CI are also in the
+repository. External Riot product registration, the actual public deployment, final model-quality picks, and
+gameplay-payload `.rofl` decoding remain operator/external work; see `docs/roadmap.md`.
 
 ## Architecture
 
 ```
-apps/desktop/   Tauri scaffold (Angular UI + Rust) — native runtime diagnostics
+apps/desktop/   Tauri app (Angular UI + Rust) — live capture, replay download/upload, replay seek
 apps/web/       Angular SPA — match history, reports, 2D fragment player
-apps/api/       NestJS backend — Riot API key, Match-V5, analysis, persistence,
-                manages the local Ollama LLM process on the host
-packages/analysis/   Shared TS: metrics, moment detection, prompts, report contract
+apps/api/       NestJS backend — Riot API key, RSO, Match-V5, analysis, replay storage,
+                persistence, metrics; manages the local Ollama LLM process on the host
+packages/analysis/   Shared TS: metrics, moment detection, prompts, report contract, model eval
 packages/ui/         Shared Angular components (custom, token-driven)
 packages/design-tokens/  Design tokens generated from Figma Variables
-services/rofl-parser/    Rust .rofl parser service                            [post-MVP]
+services/rofl-parser/    Rust .rofl metadata parser (gameplay decoding outside v1)
 ```
 
 The LLM runs locally via Ollama on the player's machine — loaded after the game ends, unloaded after the report. Model is chosen adaptively by free VRAM.
@@ -50,11 +52,15 @@ Fill in `apps/api/.env` (never committed):
 - `API_AUTH_TOKEN` — shared bearer for the dev harness. Generate:
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 - `RIOT_API_KEY` — the Riot development key.
-- `DEV_PUUID` — **your own Riot PUUID**. There is no sign-in yet (RSO comes
-  later); in development every authenticated API request is resolved to this
-  one identity — the API treats _you_ as this player, and match sync fetches
-  this player's history. Get your PUUID with the account-v1 endpoint:
+- `DEV_PUUID` — **your own Riot PUUID** for machine-token development. Every
+  authenticated `X-Rifter-Token` request is resolved to this one identity —
+  the API treats _you_ as this player, and match sync fetches this player's
+  history. Get your PUUID with the account-v1 endpoint:
   `curl "https://europe.api.riotgames.com/riot/account/v1/accounts/by-riot-id/<gameName>/<tagLine>?api_key=<RIOT_API_KEY>"`
+
+RSO browser sign-in is implemented separately through the optional `RSO_*`
+variables; see `docs/rso.md`. Do not put the shared machine token in public
+production web configuration.
 
 ### 2. Database
 
@@ -90,7 +96,8 @@ On `/matches`: **Sync recent 5** fetches your latest matches from Riot,
 **Analyze** enqueues a local LLM analysis (first run pulls the model into
 Ollama — watch progress in the API logs), and **View report** opens the
 generated coaching report. See [Matches](docs/matches.md) and [Reports](docs/reports.md).
-Use [Developer tools](docs/dev-harness.md) for raw data and diagnostics.
+Raw API diagnostics remain available only at the hidden `/dev` URLs documented in
+[the dev harness guide](docs/dev-harness.md); they are not product navigation.
 
 ### Full stack in Docker / tests
 
