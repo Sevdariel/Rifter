@@ -160,9 +160,11 @@ describe('MatchHistory', () => {
     );
     expect(host.textContent).toContain('Sign in required');
     expect(host.textContent).toContain('Sign in with Riot');
+    expect(host.querySelector('rif-panel[role=alert]')).not.toBeNull();
     expect(host.querySelector('.empty a')?.getAttribute('href')).toBe(
       'http://localhost:3000/auth/rso/login',
     );
+    expect(host.querySelector('.empty button')?.textContent).toContain('Refresh');
     expect(host.querySelector<HTMLButtonElement>('header button')?.disabled).toBe(true);
     expect(host.textContent).not.toContain('Match history unavailable');
   });

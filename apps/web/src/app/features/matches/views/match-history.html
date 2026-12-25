@@ -79,9 +79,12 @@
 
   @if (!loading() && facade.error() && (unauthenticated() || !facade.rows().length)) {
     @if (unauthenticated()) {
-      <rif-panel class="empty" title="Sign in required" i18n-title>
+      <rif-panel class="empty" title="Sign in required" i18n-title role="alert">
         <p i18n>Your Riot session is missing or expired. Sign in to load your match history.</p>
-        <a rifButton [href]="loginUrl" i18n>Sign in with Riot</a>
+        <div class="actions">
+          <a rifButton variant="primary" [href]="loginUrl" i18n>Sign in with Riot</a>
+          <button rifButton type="button" (click)="load()" i18n>Refresh</button>
+        </div>
       </rif-panel>
     } @else {
       <rif-panel class="empty" title="Match history unavailable" i18n-title>
