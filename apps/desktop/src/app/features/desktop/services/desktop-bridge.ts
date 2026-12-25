@@ -1,7 +1,14 @@
 import { Service } from '@angular/core';
-import { invoke, isTauri } from '@tauri-apps/api/core';
+import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 
-import type { AppInfo, DesktopSettings, HealthStatus, ReplayPlayback } from '../models/desktop.model';
+import type {
+  AppInfo,
+  DesktopSettings,
+  DesktopUpdateDownloadEvent,
+  DesktopUpdateMetadata,
+  HealthStatus,
+  ReplayPlayback,
+} from '../models/desktop.model';
 
 @Service()
 export class DesktopBridge {
@@ -41,5 +48,14 @@ export class DesktopBridge {
 
   public clearUpload(): Promise<void> {
     return invoke<void>('clear_upload');
+  }
+
+  public checkDesktopUpdate(): Promise<DesktopUpdateMetadata | null> {
+    return invoke<DesktopUpdateMetadata | null>('check_desktop_update');
+  }
+
+  public installDesktopUpdate(onDownloadEvent: (event: DesktopUpdateDownloadEvent) => void): Promise<void> {
+    const channel = new Channel<DesktopUpdateDownloadEvent>(onDownloadEvent);
+    return invoke<void>('install_desktop_update', { onEvent: channel });
   }
 }

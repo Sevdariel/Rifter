@@ -46,6 +46,21 @@ match stats, and requests your replay after a confirmed match end. Captures stay
 on this device unless the authenticated upload worker described above is enabled.
 No live coaching, scouting, hidden information, or automated gameplay is provided.
 
+## Secure application updates
+
+Release builds use the official Tauri updater and the static GitHub Releases manifest
+documented in [desktop-updates.md](desktop-updates.md). The app checks the compiled-in
+HTTPS endpoint at startup but downloads and installs only after the user chooses
+**Install update**. Update checks return `notConfigured` in local builds because
+the committed `updater.pub` is empty until release signing is provisioned; no
+placeholder trust root is used.
+
+The webview can invoke only `check_desktop_update` and `install_desktop_update`.
+Those commands expose no endpoint, signing key, proxy, certificate, target, or
+installer arguments. Artifact signatures and signed-version binding are verified
+by the native updater before installation; downgrades and insecure transport stay
+disabled. Progress events carry only byte counts.
+
 ## Run locally
 
 Use the repository's pinned Node and pnpm. For the native app, install Rust
@@ -81,15 +96,16 @@ native bundle locally after the shared packages have been built.
   `seek_replay` accepts validated playback time, pause and speed values and
   forwards them to the fixed loopback replay endpoint for post-match review;
   it accepts no paths, URLs or shell input.
-- The main window can invoke only the registered status, replay-seek, and
-  settings commands. Settings commands accept typed booleans, one validated API
-  base URL, and one credential for keychain storage; they never accept arbitrary
-  paths, shell input, or filesystem scopes. No filesystem or shell plugins,
+- The main window can invoke only the registered status, replay-seek, settings,
+  and narrow update commands. Settings commands accept typed booleans, one validated API
+  base URL, and one credential for keychain storage; update commands accept no
+  endpoint, key, proxy, certificate, path, shell input, or filesystem scopes.
+  No filesystem or shell plugins,
   remote origins, or external scripts are enabled. The CSP allows local Tauri
   IPC and inline styles for Angular; only development allows the loopback
   dev-server WebSocket.
-- Tauri v2 supplies the supported native webviews and IPC (MIT/Apache-2.0);
-  Serde serializes command payloads (MIT/Apache-2.0). Versions are resolved in
+- Tauri v2 supplies the supported native webviews, IPC, and official updater
+  plugin (MIT/Apache-2.0); Serde serializes command payloads (MIT/Apache-2.0). Versions are resolved in
   the Cargo and pnpm lockfiles.
 - `pnpm verify:ci` builds and tests the browser UI. For Rust, run
   `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml`.

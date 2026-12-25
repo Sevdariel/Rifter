@@ -52,8 +52,8 @@ jobs:
       - name: Test workspace
         run: pnpm -r test
 
-      - name: Agent configuration tests
-        run: node --test .devin/tests/config.test.mjs
+      - name: Agent configuration and release script tests
+        run: node --test .devin/tests/config.test.mjs scripts/desktop-release.test.mjs
 
       - name: Validate compose files
         run: |

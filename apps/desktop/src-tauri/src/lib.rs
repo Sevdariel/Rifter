@@ -2,6 +2,9 @@ use serde::Serialize;
 
 pub mod upload_queue;
 
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod app_update;
+
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod api_upload;
 
@@ -137,11 +140,13 @@ pub fn run() -> tauri::Result<()> {
     use tauri::Manager;
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let root = app.path().app_local_data_dir()?;
             let settings = settings_store::SettingsStore::open(root.join("settings.json"));
             let settings_rx = settings.subscribe();
             app.manage(settings);
+            app.manage(app_update::native::PendingUpdate::new());
             app.manage(capture_runtime::native::start(
                 root.join("captures"),
                 settings_rx,
@@ -158,7 +163,9 @@ pub fn run() -> tauri::Result<()> {
             settings_commands::set_recording_enabled,
             settings_commands::set_sync_enabled,
             settings_commands::configure_upload,
-            settings_commands::clear_upload
+            settings_commands::clear_upload,
+            app_update::native::check_desktop_update,
+            app_update::native::install_desktop_update
         ])
         .run(tauri::generate_context!())
 }

@@ -1,0 +1,261 @@
+name: Desktop release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Desktop semver to release; it must match package.json and Cargo.toml
+        required: true
+        type: string
+      notes:
+        description: Short release notes embedded in the updater manifest and draft release
+        required: false
+        type: string
+        default: Bug fixes and reliability improvements.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            bundle_dir: apps/desktop/src-tauri/target/release/bundle
+          - os: macos-latest
+            platform: macos
+            bundle_dir: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install pnpm
+        run: npm install -g pnpm@12.15.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build desktop dependencies
+        run: pnpm --filter '@rifter/desktop^...' build
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          rustup default 1.100.0
+
+      - name: Install universal macOS Rust targets
+        if: matrix.platform == 'macos'
+        run: rustup target add --toolchain 1.100.0 aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Validate release inputs and install the reviewed updater trust root
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          node scripts/desktop-release.mjs validate-version --version "$RELEASE_VERSION"
+          node scripts/desktop-release.mjs validate-public-key
+          node scripts/desktop-release.mjs write-public-key --config-path apps/desktop/src-tauri/tauri.conf.json
+
+      - name: Build unsigned Windows installers
+        if: matrix.platform == 'windows'
+        run: pnpm -C apps/desktop tauri build --no-sign
+
+      - name: Build unsigned universal macOS app
+        if: matrix.platform == 'macos'
+        run: pnpm -C apps/desktop tauri build --target universal-apple-darwin --no-sign
+
+      - name: Collect unsigned release assets
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/desktop-release.mjs collect-unsigned --platform ${{ matrix.platform }} --bundle-dir ${{ matrix.bundle_dir }} --output-dir release-upload/${{ matrix.platform }} --version "$RELEASE_VERSION"
+
+      - name: Record unsigned artifact digests
+        run: node scripts/desktop-release.mjs write-digests --directory release-upload/${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-release-unsigned-${{ matrix.platform }}
+          path: release-upload/${{ matrix.platform }}/**
+          if-no-files-found: error
+          retention-days: 1
+
+  reserve-draft:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Reserve the version as a draft release before signing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: desktop-v${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          set +e
+          existing_release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>&1)
+          api_status=$?
+          set -e
+          if [[ $api_status -eq 0 ]]; then
+            echo "Release version $RELEASE_TAG has already been reserved; refusing to re-sign it" >&2
+            exit 1
+          fi
+          if [[ "$existing_release" != *"404"* ]]; then
+            echo "Could not verify that $RELEASE_TAG is unused" >&2
+            printf '%s\n' "$existing_release" >&2
+            exit 1
+          fi
+
+          gh release create "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --title "Rifter Desktop $RELEASE_VERSION" \
+            --notes "$RELEASE_NOTES" \
+            --target "$GITHUB_SHA"
+          echo "Reserved draft release $RELEASE_TAG; this version cannot be signed again"
+
+  sign:
+    needs: reserve-draft
+    environment: desktop-release-signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-release-unsigned-*
+          path: unsigned-artifacts
+          merge-multiple: false
+
+      - name: Install the pinned minimal Tauri signer
+        run: npm ci --prefix release-signer --ignore-scripts --no-audit --no-fund
+
+      - name: Sign updater artifacts in the isolated signing job
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo 'TAURI_SIGNING_PRIVATE_KEY is required; refusing an unsigned release' >&2
+            exit 1
+          fi
+
+          node scripts/desktop-release.mjs verify-digests --directory unsigned-artifacts/desktop-release-unsigned-windows
+          node scripts/desktop-release.mjs verify-digests --directory unsigned-artifacts/desktop-release-unsigned-macos
+
+          mkdir -p signed-artifacts/windows signed-artifacts/macos
+          cp unsigned-artifacts/desktop-release-unsigned-windows/* signed-artifacts/windows/
+          cp unsigned-artifacts/desktop-release-unsigned-macos/* signed-artifacts/macos/
+
+          shopt -s nullglob
+          artifacts=(
+            signed-artifacts/windows/*.exe
+            signed-artifacts/windows/*.msi
+            signed-artifacts/macos/*.app.tar.gz
+            signed-artifacts/macos/*.dmg
+          )
+          if ((${#artifacts[@]} != 4)); then
+            echo "Expected exactly four updater-related artifacts before signing, found ${#artifacts[@]}" >&2
+            exit 1
+          fi
+
+          for artifact in "${artifacts[@]}"; do
+            node release-signer/node_modules/@tauri-apps/cli/tauri.js signer sign "$artifact" --app-version "$RELEASE_VERSION"
+          done
+
+      - name: Verify signatures against the reviewed updater trust root
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/desktop-release.mjs verify-signatures --version "$RELEASE_VERSION" --windows-dir signed-artifacts/windows --macos-dir signed-artifacts/macos
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-release-signed
+          path: signed-artifacts/**
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-draft:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-release-signed
+          path: signed-artifacts
+
+      - name: Verify signatures before publication
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/desktop-release.mjs verify-signatures --version "$RELEASE_VERSION" --windows-dir signed-artifacts/windows --macos-dir signed-artifacts/macos
+
+      - name: Generate signed updater manifest
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: desktop-v${{ inputs.version }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: node scripts/desktop-release.mjs manifest --version "$RELEASE_VERSION" --tag "$RELEASE_TAG" --windows-dir signed-artifacts/windows --macos-dir signed-artifacts/macos --output-dir dist/desktop-release --notes "$RELEASE_NOTES"
+
+      - name: Upload assets to the reserved draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: desktop-v${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(dist/desktop-release/*)
+          if ((${#assets[@]} == 0)); then
+            echo 'No desktop release assets were generated' >&2
+            exit 1
+          fi
+
+          release_state=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')
+          if [[ "$release_state" != "true" ]]; then
+            echo "Refusing to mutate missing or published release $RELEASE_TAG" >&2
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "${assets[@]}"
+          echo "Draft release $RELEASE_TAG is ready for operator review and manual publication"

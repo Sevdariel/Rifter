@@ -5,7 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopSettings } from '../../desktop/models/desktop.model';
 import { SettingsPanel } from './settings-panel';
 
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(), isTauri: vi.fn() }));
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(),
+  isTauri: vi.fn(),
+  Channel: class<T> {
+    public constructor(public readonly onmessage?: (response: T) => void) {}
+  },
+}));
 
 const configured: DesktopSettings = {
   recordingEnabled: true,

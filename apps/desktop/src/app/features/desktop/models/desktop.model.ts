@@ -19,3 +19,28 @@ export interface DesktopSettings {
   apiBaseUrl: string | null;
   uploadConfigured: boolean;
 }
+
+export interface DesktopUpdateMetadata {
+  version: string;
+  currentVersion: string;
+  notes: string | null;
+}
+
+export type DesktopUpdateInstallState = 'idle' | 'installing' | 'installed' | 'failed';
+
+export type DesktopUpdateDownloadEvent =
+  | {
+      event: 'Started';
+      data: {
+        contentLength: number | null;
+      };
+    }
+  | {
+      event: 'Progress';
+      data: {
+        chunkLength: number;
+      };
+    }
+  | {
+      event: 'Finished';
+    };
