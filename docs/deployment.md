@@ -81,7 +81,8 @@ API_HEALTHCHECK_URL=https://api.example.com/health
 ```
 
 A non-200 response opens an `incident` issue unless one is already open. The
-check does not include credentials or player identifiers.
+workflow creates the label idempotently because repository labels are not
+versioned. The check does not include credentials or player identifiers.
 
 ## Rollback
 

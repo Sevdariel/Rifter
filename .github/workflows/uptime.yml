@@ -30,6 +30,15 @@ jobs:
         with:
           script: |
             const title = `Production API health check failed (${new Date().toISOString()})`;
+            await github.rest.issues.createLabel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: 'incident',
+              color: 'B60205',
+              description: 'Automated production incident',
+            }).catch((error) => {
+              if (error.status !== 422) throw error;
+            });
             const existing = await github.rest.issues.listForRepo({
               owner: context.repo.owner,
               repo: context.repo.repo,
