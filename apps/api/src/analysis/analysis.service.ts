@@ -3,6 +3,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { PROMPT_VERSION, REPORT_CONTRACT_VERSION } from "@rifter/analysis";
 
 import { MatchesService } from "../matches/matches.service";
+import { ReportsService } from "../reports/reports.service";
 import { ApiException } from "../shared/errors";
 import { toJobView } from "./analysis-jobs.mapper";
 import { AnalysisJobsService } from "./analysis-jobs.service";
@@ -18,19 +19,25 @@ export class AnalysisService {
   public constructor(
     private readonly analysisJobsService: AnalysisJobsService,
     private readonly matchesService: MatchesService,
+    private readonly reportsService: ReportsService,
   ) {}
 
   public async enqueue(puuid: string, matchId: string): Promise<EnqueueAnalysisResult> {
     // Throws MATCH_NOT_CACHED (404) — the FK would reject the insert anyway,
     // and early validation also catches rows that fail normalization.
     await this.matchesService.getNormalized(puuid, matchId);
+    const cached = await this.reportsService.findCached(puuid, matchId, REPORT_CONTRACT_VERSION, PROMPT_VERSION);
+    if (cached) {
+      const result: EnqueueAnalysisResult = { job: null, created: false, cacheHit: true };
+      return result;
+    }
     const { job, created } = await this.analysisJobsService.enqueue({
       puuid,
       matchId,
       contractVersion: REPORT_CONTRACT_VERSION,
       promptVersion: PROMPT_VERSION,
     });
-    const result: EnqueueAnalysisResult = { job: toJobView(job), created };
+    const result: EnqueueAnalysisResult = { job: toJobView(job), created, cacheHit: false };
     return result;
   }
 

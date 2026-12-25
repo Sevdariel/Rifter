@@ -45,6 +45,16 @@ _before_ `markSucceeded` (`docs/analysis-worker.md`). If the write fails,
 the job fails — a succeeded job always has its report row. Re-analysis
 (prompt/contract bump, retry after failure) upserts the same row.
 
+## Analysis cache key
+
+The report doubles as the LLM cache: enqueueing analysis first checks the
+stored row for the same `(puuid, matchId)` whose denormalized
+`contractVersion` and `promptVersion` equal the current pipeline versions. A
+current row returns `cacheHit: true` with `job: null` and does not spend GPU
+time. Older versions still enqueue so a prompt/contract bump refreshes the
+report. This survives `analysis_jobs` retention sweeps — deleting an old job
+never causes a still-current report to be regenerated.
+
 ## Related
 
 - `docs/analysis-worker.md` — the pipeline that produces reports.

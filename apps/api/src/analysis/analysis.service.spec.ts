@@ -6,6 +6,7 @@ import { PROMPT_VERSION, REPORT_CONTRACT_VERSION, type NormalizedMatch } from "@
 import { ApiException } from "../shared/errors";
 import type { AnalysisJobsService } from "./analysis-jobs.service";
 import type { MatchesService } from "../matches/matches.service";
+import type { ReportsService } from "../reports/reports.service";
 import { AnalysisService } from "./analysis.service";
 import type { AnalysisJobRow } from "./schema";
 
@@ -37,8 +38,12 @@ function jobRow(overrides: Partial<AnalysisJobRow> = {}): AnalysisJobRow {
   };
 }
 
-function makeService(jobs: Partial<AnalysisJobsService>, matches: Partial<MatchesService>) {
-  return new AnalysisService(jobs as AnalysisJobsService, matches as MatchesService);
+function makeService(
+  jobs: Partial<AnalysisJobsService>,
+  matches: Partial<MatchesService>,
+  reports: Partial<ReportsService> = { findCached: vi.fn().mockResolvedValue(undefined) },
+) {
+  return new AnalysisService(jobs as AnalysisJobsService, matches as MatchesService, reports as ReportsService);
 }
 
 describe("AnalysisService", () => {
@@ -56,10 +61,34 @@ describe("AnalysisService", () => {
       promptVersion: PROMPT_VERSION,
     });
     expect(result.created).toBe(true);
-    expect(result.job.id).toBe("job-1");
+    expect(result.cacheHit).toBe(false);
+    expect(result.job?.id).toBe("job-1");
     expect(result.job).not.toHaveProperty("puuid");
     expect(result.job).not.toHaveProperty("prompt");
     expect(result.job).not.toHaveProperty("report");
+  });
+
+  it("returns a cache hit for a current report without enqueueing a job", async () => {
+    const getNormalized = vi.fn().mockResolvedValue({} as NormalizedMatch);
+    const enqueue = vi.fn();
+    const findCached = vi.fn().mockResolvedValue({ matchId: MATCH_ID });
+    const service = makeService({ enqueue }, { getNormalized }, { findCached });
+
+    const result = await service.enqueue(PUUID, MATCH_ID);
+    expect(findCached).toHaveBeenCalledWith(PUUID, MATCH_ID, REPORT_CONTRACT_VERSION, PROMPT_VERSION);
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(result).toEqual({ job: null, created: false, cacheHit: true });
+  });
+
+  it("enqueues when the stored report is stale for the current cache key", async () => {
+    const getNormalized = vi.fn().mockResolvedValue({} as NormalizedMatch);
+    const enqueue = vi.fn().mockResolvedValue({ job: jobRow(), created: true });
+    const findCached = vi.fn().mockResolvedValue(undefined);
+    const service = makeService({ enqueue }, { getNormalized }, { findCached });
+
+    const result = await service.enqueue(PUUID, MATCH_ID);
+    expect(enqueue).toHaveBeenCalledOnce();
+    expect(result.cacheHit).toBe(false);
   });
 
   it("propagates MATCH_NOT_CACHED and never enqueues", async () => {
@@ -78,7 +107,8 @@ describe("AnalysisService", () => {
     const service = makeService({ enqueue }, { getNormalized });
     const result = await service.enqueue(PUUID, MATCH_ID);
     expect(result.created).toBe(false);
-    expect(result.job.status).toBe("running");
+    expect(result.cacheHit).toBe(false);
+    expect(result.job?.status).toBe("running");
   });
 
   it("list and get map rows to views; get 404s on a foreign or missing id", async () => {

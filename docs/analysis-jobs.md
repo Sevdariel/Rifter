@@ -49,3 +49,7 @@ module in #20 — see `docs/analysis-worker.md`.
 - Migrations: `drizzle/0001_even_wallflower.sql` (enum + table + FK + dedupe
   unique + claim/finished indexes), `drizzle/0003_failure-capture.sql`
   (failure-capture columns).
+
+## Report cache interaction
+
+`POST /analysis/jobs` returns `cacheHit: true` and `job: null` when the reports table already contains a report for the current contract/prompt versions. Queue dedupe still applies to non-cached or stale reports; failed jobs are requeued by the existing retry path.

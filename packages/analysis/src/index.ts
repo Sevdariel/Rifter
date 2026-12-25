@@ -84,6 +84,21 @@ export { analyzeMatch } from './analyze.js';
 export type { AnalyzeMatchDeps, AnalyzeMatchInput, AnalyzeTimings, AnalysisResult } from './analyze.js';
 
 export { selectModelTier, DEFAULT_MODEL_MANIFEST } from './model-tiers.js';
+export {
+  scoreFixtureRun,
+  scoreFixtures,
+  aggregateModelEval,
+  buildModelEvalResult,
+  rankModelEvalResults,
+  emptyEvalUsage,
+} from './model-eval.js';
+export type {
+  ModelEvalFixtureRun,
+  EvalScoreBreakdown,
+  ScoredFixtureRun,
+  ModelEvalAggregate,
+  ModelEvalResult,
+} from './model-eval.js';
 export type { ModelManifestEntry, VramProbe } from './model-tiers.js';
 
 export { buildPrompt, PROMPT_VERSION, MAX_PROMPT_CANDIDATES } from './prompt-builder.js';

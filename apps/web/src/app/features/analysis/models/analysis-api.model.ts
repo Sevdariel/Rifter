@@ -23,6 +23,7 @@ export interface AnalysisJobView {
 }
 
 export interface EnqueueAnalysisResult {
-  job: AnalysisJobView;
+  job: AnalysisJobView | null;
   created: boolean;
+  cacheHit: boolean;
 }
