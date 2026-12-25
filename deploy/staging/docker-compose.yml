@@ -5,7 +5,7 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in deploy/staging/.env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/staging/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/staging/.env} # ggignore — compose interpolation, not a literal secret
       POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in deploy/staging/.env}
     volumes:
       - rifter-staging-pgdata:/var/lib/postgresql
@@ -23,7 +23,7 @@ services:
     command: ['server', '/data']
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in deploy/staging/.env}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in deploy/staging/.env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in deploy/staging/.env} # ggignore — compose interpolation, not a literal secret
     volumes:
       - rifter-staging-minio:/data
     healthcheck:
