@@ -17,4 +17,5 @@ export interface MatchListState {
   syncStatus: SyncStatus | null;
   busy: boolean;
   error: string | null;
+  errorStatus: number | null;
 }

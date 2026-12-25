@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PROMPT_VERSION, REPORT_CONTRACT_VERSION } from '@rifter/analysis';
@@ -144,6 +145,26 @@ describe('MatchHistory', () => {
       'An operation did not complete',
     );
     expect(host.textContent).toContain('Match history unavailable');
+  });
+
+  it('directs unauthenticated users to Riot sign-in instead of a generic failure', () => {
+    const { host } = setup(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            statusText: 'Unauthorized',
+            url: 'http://localhost:3000/matches',
+          }),
+      ),
+    );
+    expect(host.textContent).toContain('Sign in required');
+    expect(host.textContent).toContain('Sign in with Riot');
+    expect(host.querySelector('.empty a')?.getAttribute('href')).toBe(
+      'http://localhost:3000/auth/rso/login',
+    );
+    expect(host.querySelector<HTMLButtonElement>('header button')?.disabled).toBe(true);
+    expect(host.textContent).not.toContain('Match history unavailable');
   });
 
   it.each([

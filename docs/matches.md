@@ -12,7 +12,9 @@ queues the current version while keeping the existing report accessible.
 The product view and the hidden `/dev/matches` diagnostic harness use the same
 match-list facade and API services; the facade joins match, report, and job records and polls for updates.
 The match list shows a sync error even when a background sync stops before it
-can list its first match.
+can list its first match. A `401` response renders an explicit sign-in-required
+state with a Riot sign-in action instead of the generic reload error, and sync
+controls stay disabled until authentication succeeds.
 
 ## Endpoints
 

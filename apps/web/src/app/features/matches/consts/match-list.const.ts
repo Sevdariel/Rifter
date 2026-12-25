@@ -20,4 +20,5 @@ export const INITIAL_MATCH_LIST_STATE: MatchListState = {
   syncStatus: null,
   busy: false,
   error: null,
+  errorStatus: null,
 };

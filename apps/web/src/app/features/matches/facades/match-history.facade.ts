@@ -5,7 +5,7 @@ import { catchError, filter, finalize, map, switchMap, take, tap } from 'rxjs/op
 
 import { AnalysisApi } from '../../analysis/api/analysis-api';
 import type { AnalysisJobView } from '../../analysis/models/analysis-api.model';
-import { httpErrorMessage } from '../../config/helpers/http-error-message';
+import { httpErrorMessage, httpErrorStatus } from '../../config/helpers/http-error-message';
 import { ReportsApi } from '../../reports/api/reports-api';
 import { MatchesApi } from '../api/matches-api';
 import { POLL_MS, SYNC_RECENT_COUNT } from '../consts/match-list.const';
@@ -26,6 +26,7 @@ export class MatchHistoryFacade {
   public readonly syncStatus = this.store.syncStatus;
   public readonly busy = this.store.busy;
   public readonly error = this.store.error;
+  public readonly errorStatus = this.store.errorStatus;
 
   /** Matches joined with their report and latest analysis job, newest first. */
   public readonly rows = computed<MatchRow[]>(() => {
@@ -50,7 +51,7 @@ export class MatchHistoryFacade {
   /** Loads all four resources into the store. Errors land in the store, never in the stream. */
   public load(options?: { preserveError?: boolean }): Observable<void> {
     if (!options?.preserveError) {
-      this.store.update({ error: null });
+      this.store.update({ error: null, errorStatus: null });
     }
     return forkJoin({
       matches: this.matchesApi.listMatches(),
@@ -61,7 +62,7 @@ export class MatchHistoryFacade {
       tap((result) => this.store.update(result)),
       map(() => undefined),
       catchError((error: unknown) => {
-        this.store.update({ error: httpErrorMessage(error) });
+        this.store.update({ error: httpErrorMessage(error), errorStatus: httpErrorStatus(error) });
         return of(undefined);
       }),
     );
@@ -146,12 +147,15 @@ export class MatchHistoryFacade {
   }
 
   private runAction(action: () => Observable<unknown>): void {
-    this.store.update({ busy: true, error: null });
+    this.store.update({ busy: true, error: null, errorStatus: null });
     action()
       .pipe(
         take(1),
         catchError((error: unknown) => {
-          this.store.update({ error: httpErrorMessage(error) });
+          this.store.update({
+            error: httpErrorMessage(error),
+            errorStatus: httpErrorStatus(error),
+          });
           return of(null);
         }),
         // Keep a just-set action error visible — the reload must not wipe it.

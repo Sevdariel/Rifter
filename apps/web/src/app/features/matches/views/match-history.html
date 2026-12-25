@@ -10,7 +10,7 @@
         rifButton
         variant="primary"
         type="button"
-        [disabled]="loading() || facade.busy() || syncing()"
+        [disabled]="loading() || facade.busy() || syncing() || unauthenticated()"
         (click)="sync(false)"
         i18n
       >
@@ -19,7 +19,7 @@
       <button
         rifButton
         type="button"
-        [disabled]="loading() || facade.busy() || syncing()"
+        [disabled]="loading() || facade.busy() || syncing() || unauthenticated()"
         (click)="syncDialog.open()"
         i18n
       >
@@ -33,7 +33,7 @@
       <rif-spinner size="sm" /> <span i18n>Syncing matches…</span>
     </p>
   }
-  @if (hasError() && !dismissed()) {
+  @if (hasError() && !dismissed() && !unauthenticated()) {
     <rif-toast
       tone="error"
       title="Error"
@@ -77,11 +77,18 @@
     />
   </rif-panel>
 
-  @if (!loading() && facade.error() && !facade.rows().length) {
-    <rif-panel class="empty" title="Match history unavailable" i18n-title>
-      <p i18n>Refresh the list to try again.</p>
-      <button rifButton type="button" (click)="load()" i18n>Refresh</button>
-    </rif-panel>
+  @if (!loading() && facade.error() && (unauthenticated() || !facade.rows().length)) {
+    @if (unauthenticated()) {
+      <rif-panel class="empty" title="Sign in required" i18n-title>
+        <p i18n>Your Riot session is missing or expired. Sign in to load your match history.</p>
+        <a rifButton [href]="loginUrl" i18n>Sign in with Riot</a>
+      </rif-panel>
+    } @else {
+      <rif-panel class="empty" title="Match history unavailable" i18n-title>
+        <p i18n>Refresh the list to try again.</p>
+        <button rifButton type="button" (click)="load()" i18n>Refresh</button>
+      </rif-panel>
+    }
   } @else {
     <rif-table
       label="Match history"

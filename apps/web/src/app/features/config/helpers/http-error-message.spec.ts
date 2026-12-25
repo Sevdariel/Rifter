@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
-import { httpErrorMessage } from './http-error-message';
+import { httpErrorMessage, httpErrorStatus } from './http-error-message';
 
 describe('httpErrorMessage', () => {
   it('documents the root cause: HttpErrorResponse is not an Error instance', () => {
@@ -52,5 +52,16 @@ describe('httpErrorMessage', () => {
       const error = new HttpErrorResponse({ status: 500, error: body });
       expect(httpErrorMessage(error)).toContain('Http failure response');
     }
+  });
+});
+
+describe('httpErrorStatus', () => {
+  it('returns the HTTP status for Angular HTTP failures', () => {
+    expect(httpErrorStatus(new HttpErrorResponse({ status: 401 }))).toBe(401);
+  });
+
+  it('returns null for non-HTTP failures', () => {
+    expect(httpErrorStatus(new Error('offline'))).toBeNull();
+    expect(httpErrorStatus('offline')).toBeNull();
   });
 });
