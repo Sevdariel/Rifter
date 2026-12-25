@@ -4,6 +4,7 @@ import { Injectable } from "@nestjs/common";
 
 import { AuthRepository } from "./auth.repository";
 import { sessionTokenHash } from "./rso.service";
+import type { AuthSessionRecord } from "./auth-session.types";
 
 export const SESSION_COOKIE = "rifter_session";
 
@@ -12,10 +13,10 @@ export const SESSION_COOKIE = "rifter_session";
 export class AuthSessionService {
   public constructor(private readonly authRepository: AuthRepository) {}
 
-  public async resolvePuuid(request: Request): Promise<string | undefined> {
+  public async resolveSession(request: Request): Promise<AuthSessionRecord | undefined> {
     const token = sessionTokenFromRequest(request);
     if (!token) return undefined;
-    return this.authRepository.findSessionPuuid(sessionTokenHash(token), new Date());
+    return this.authRepository.findSession(sessionTokenHash(token), new Date());
   }
 
   public async revoke(request: Request): Promise<void> {

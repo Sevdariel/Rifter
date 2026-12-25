@@ -55,6 +55,15 @@ private to the compose network; Caddy is the only public ingress.
 Caddy returns 404 for public `/metrics`. Prometheus can still scrape the API
 inside the private compose network. `/health` stays public for uptime checks.
 
+## Private staging for Riot review
+
+`deploy/staging/` is a separate one-VPS package used before RSO approval. It
+serves web and API through Caddy, seeds deterministic sanitized demo data, and
+uses a read-only reviewer session rather than putting the machine token in the
+web bundle. It is not the production topology and must not reuse production
+secrets or player data. Follow the operator runbook in `docs/staging.md` and
+the submission checklist in `docs/riot-review/README.md`.
+
 ## Managed services
 
 - PostgreSQL: create the database/user in the managed provider and put the full

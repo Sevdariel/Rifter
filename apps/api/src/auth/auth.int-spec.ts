@@ -33,9 +33,23 @@ describe("auth persistence integration (testcontainers)", () => {
 
     await repository.createSession("hash-active", "player-puuid", new Date(now.getTime() + 60_000));
     await repository.createSession("hash-expired", "player-puuid", new Date(now.getTime() - 1));
-    await expect(repository.findSessionPuuid("hash-active", now)).resolves.toBe("player-puuid");
-    await expect(repository.findSessionPuuid("hash-expired", now)).resolves.toBeUndefined();
+    await expect(repository.findSession("hash-active", now)).resolves.toEqual({
+      puuid: "player-puuid",
+      sessionKind: "rso",
+    });
+    await expect(repository.findSession("hash-expired", now)).resolves.toBeUndefined();
     await repository.deleteSession("hash-active");
-    await expect(repository.findSessionPuuid("hash-active", now)).resolves.toBeUndefined();
+    await expect(repository.findSession("hash-active", now)).resolves.toBeUndefined();
+
+    await repository.createSession(
+      "hash-reviewer",
+      "puuid-target",
+      new Date(now.getTime() + 60_000),
+      "staging-reviewer",
+    );
+    await expect(repository.findSession("hash-reviewer", now)).resolves.toEqual({
+      puuid: "puuid-target",
+      sessionKind: "staging-reviewer",
+    });
   });
 });
