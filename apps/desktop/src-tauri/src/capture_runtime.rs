@@ -226,10 +226,10 @@ pub(crate) mod native {
                         socket = None;
                     }
                 }
-                if let Some(lcu) = &connection {
-                    if socket.is_none() {
-                        socket = lcu.subscribe().await.ok();
-                    }
+                if let Some(lcu) = &connection
+                    && socket.is_none()
+                {
+                    socket = lcu.subscribe().await.ok();
                 }
             }
             if let Some(lcu) = &connection {
