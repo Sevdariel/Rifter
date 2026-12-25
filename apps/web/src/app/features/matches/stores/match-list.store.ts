@@ -14,6 +14,7 @@ export class MatchListStore {
   public readonly syncStatus = computed(() => this.state().syncStatus);
   public readonly busy = computed(() => this.state().busy);
   public readonly error = computed(() => this.state().error);
+  public readonly errorStatus = computed(() => this.state().errorStatus);
 
   public update(patch: Partial<MatchListState>): void {
     this.state.update((current) => ({ ...current, ...patch }));

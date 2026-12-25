@@ -1,5 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+/** HTTP status for status-driven UI states; null for non-HTTP failures. */
+export function httpErrorStatus(error: unknown): number | null {
+  return error instanceof HttpErrorResponse ? error.status : null;
+}
+
 /**
  * Human-readable message for harness error banners. `HttpErrorResponse` does
  * not extend `Error` — it only implements the interface — so an

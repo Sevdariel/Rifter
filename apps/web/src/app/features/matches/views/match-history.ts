@@ -18,6 +18,7 @@ import {
 import type {} from '@angular/localize';
 import { finalize } from 'rxjs';
 
+import { AppConfig } from '../../config/services/app-config';
 import type { ReportSummary } from '../../reports/models/reports-api.model';
 import { formatGameTime } from '../../time/helpers/game-time';
 import { QUEUE_NAMES } from '../consts/match-list.const';
@@ -54,7 +55,10 @@ const STATUS_OPTIONS: readonly SelectOption[] = [
 })
 export class MatchHistory {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly config = inject(AppConfig);
   protected readonly facade = inject(MatchHistoryFacade);
+  protected readonly loginUrl = `${this.config.apiBaseUrl}/auth/rso/login`;
+  protected readonly unauthenticated = computed(() => this.facade.errorStatus() === 401);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly search = signal('');
   protected readonly queue = signal('');
