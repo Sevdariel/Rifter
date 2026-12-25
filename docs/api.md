@@ -9,14 +9,14 @@ shared token in static web configuration.
 
 ## Purpose
 
-Rifter's NestJS backend. It holds the Riot API key, serves match data and analysis reports to the desktop and web apps, and manages the local Ollama process. It is a localhost-first, single-user service: it binds to loopback, requires a shared token on every non-public route, and is written stateless so a later public deploy is a lift-and-shift behind real auth (RSO).
+Rifter's NestJS backend. It holds the Riot API key, serves match data and analysis reports to the desktop and web apps, and manages the local Ollama process. It remains localhost-first for development: it binds to loopback by default, requires authentication on every non-public route, and is written stateless so the production deploy is a lift-and-shift behind RSO browser sessions.
 
 ## Security model
 
 - **Bind**: `HOST` defaults to `127.0.0.1` — only local processes reach the API. Containers override to `0.0.0.0` (compose publishes the port instead).
-- **Auth**: every route requires the `X-Rifter-Token` custom header, timing-safe-compared against `API_AUTH_TOKEN` (required env — the API refuses to boot without it). The custom header also blocks browser CSRF/DNS-rebinding posts: cross-origin sends need a preflight the CORS allowlist rejects. `@Public()` exempts `/health` and `/metrics`. RSO later replaces the token — the seam is `IdentityResolver`.
-- **Identity**: `IdentityResolver.resolve()` returns `{puuid}`; the dev impl reads `DEV_PUUID` and fails closed when unset. Handlers inject it via the `@Identity()` param decorator; every user-owned resource is scoped to that puuid (no IDOR).
-- **CORS**: allowlist from `CORS_ORIGINS` (comma-separated, default `http://localhost:4200`), credentials off. `helmet` sets baseline security headers.
+- **Auth**: every non-public route requires either the `X-Rifter-Token` custom machine header, timing-safe-compared against `API_AUTH_TOKEN` (required env — the API refuses to boot without it), or a valid RSO browser session cookie. The custom header blocks browser CSRF/DNS-rebinding posts for machine clients: cross-origin sends need a preflight the CORS allowlist rejects. Browser cookies are `HttpOnly` and `SameSite=Strict`. `@Public()` exempts `/health`, `/metrics`, and the RSO login/callback flow.
+- **Identity**: RSO sessions resolve to the authenticated account's puuid. Machine-token requests use `IdentityResolver.resolve()`; the dev implementation reads `DEV_PUUID` and fails closed when unset. Handlers inject identity via the `@Identity()` param decorator; every user-owned resource is scoped to that puuid (no IDOR).
+- **CORS**: allowlist from `CORS_ORIGINS` (comma-separated, default `http://localhost:4200`), credentials enabled for the RSO session cookie. `helmet` sets baseline security headers.
 - **Throttling**: global `@nestjs/throttler` floor (300 req/min); stricter per-route limits land with the match-fetch and analyze endpoints that spend Riot calls and GPU minutes.
 - **Errors**: one global filter produces `{error: {code, message, fields?}}`. `ApiException` carries a stable `code`; framework exceptions map to generic per-status messages; unknown errors log the stack server-side and return `INTERNAL_ERROR`. No stack traces or internals reach clients.
 - **Validation**: zod schemas + `ZodValidationPipe` are the single DTO convention (no class-validator) — consistent with `packages/analysis`.

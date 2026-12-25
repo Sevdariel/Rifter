@@ -66,6 +66,11 @@ describe("validateEnv", () => {
     expect(forced.OLLAMA_FREE_VRAM_MB).toBe(8192);
   });
 
+  it("treats an empty RIOT_API_KEY compose passthrough as unset", () => {
+    const env = validateEnv({ ...BASE, RIOT_API_KEY: "" });
+    expect(env.RIOT_API_KEY).toBeUndefined();
+  });
+
   it("treats empty OLLAMA_THINK as unset and parses explicit values", () => {
     expect(validateEnv({ ...BASE, OLLAMA_THINK: "" }).OLLAMA_THINK).toBe(false);
     expect(validateEnv({ ...BASE }).OLLAMA_THINK).toBe(false);
