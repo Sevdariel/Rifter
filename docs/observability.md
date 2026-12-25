@@ -47,7 +47,7 @@ docker compose -f docker-compose.backend.yml --profile observability up
 
 Then:
 
-- Grafana → http://127.0.0.1:3001 (`admin` / `GRAFANA_ADMIN_PASSWORD`, default `admin`), Loki and Prometheus datasources are provisioned.
+- Grafana → http://127.0.0.1:3001 (`admin` / `GRAFANA_ADMIN_PASSWORD`, default `admin`), Loki and Prometheus datasources and the `Rifter API` dashboard are provisioned.
 - Prometheus → http://127.0.0.1:9090.
 - Loki → http://127.0.0.1:3100.
 - Alloy UI → http://127.0.0.1:12345.
@@ -62,7 +62,8 @@ Alloy container engine-level control — the profile is a dev-only,
 loopback-published convenience.
 
 Config lives in `deploy/observability/` (`loki-config.yaml`,
-`prometheus.yml`, `config.alloy`, `grafana-datasources.yaml`).
+`prometheus.yml`, `config.alloy`, `grafana-datasources.yaml`,
+`grafana-dashboards.yaml`, `grafana-dashboards/rifter-api.json`).
 
 ## Env
 

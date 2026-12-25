@@ -107,4 +107,24 @@ describe("validateEnv", () => {
     expect(() => validateEnv({ ...BASE, ANALYSIS_LOCALE: "de" })).toThrow();
     expect(() => validateEnv({ ...BASE, ANALYSIS_WORKER_POLL_MS: "500" })).toThrow();
   });
+
+  it("requires the complete RSO configuration and HTTPS production redirects", () => {
+    const rso = {
+      RSO_CLIENT_ID: "client-id",
+      RSO_CLIENT_SECRET: "client-secret",
+      RSO_REDIRECT_URI: "https://api.example.test/auth/rso/callback",
+      RSO_POST_LOGIN_REDIRECT: "https://app.example.test/",
+    };
+    const env = validateEnv({ ...BASE, ...rso, RSO_SESSION_TTL_HOURS: "24" });
+    expect(env.RSO_CLIENT_ID).toBe("client-id");
+    expect(env.RSO_SESSION_TTL_HOURS).toBe(24);
+    expect(validateEnv({ ...BASE, RSO_CLIENT_ID: "", RSO_CLIENT_SECRET: "" }).RSO_CLIENT_ID).toBeUndefined();
+    expect(() => validateEnv({ ...BASE, RSO_CLIENT_ID: "client-id" })).toThrow();
+    expect(() =>
+      validateEnv({ ...BASE, ...rso, NODE_ENV: "production", RSO_REDIRECT_URI: "http://api.example.test/callback" }),
+    ).toThrow();
+    expect(() =>
+      validateEnv({ ...BASE, ...rso, NODE_ENV: "production", RSO_POST_LOGIN_REDIRECT: "http://app.example.test/" }),
+    ).toThrow();
+  });
 });

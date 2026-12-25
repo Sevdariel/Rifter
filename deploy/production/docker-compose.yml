@@ -1,0 +1,72 @@
+name: rifter-production
+
+services:
+  # One-shot migration job built from the Docker build stage because drizzle-kit
+  # is a development dependency. Re-running is a no-op when no migration is pending.
+  migrate:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: build
+    command: pnpm -C apps/api db:migrate
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/production/.env}
+    restart: 'no'
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:?set API_AUTH_TOKEN in deploy/production/.env}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/production/.env}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS in deploy/production/.env}
+      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET in deploy/production/.env}
+      S3_REGION: ${S3_REGION:?set S3_REGION in deploy/production/.env}
+      S3_ENDPOINT: ${S3_ENDPOINT:?set S3_ENDPOINT in deploy/production/.env}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in deploy/production/.env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in deploy/production/.env}
+      RIOT_API_KEY: ${RIOT_API_KEY:?set RIOT_API_KEY in deploy/production/.env}
+      RIOT_REGIONAL_ROUTE: ${RIOT_REGIONAL_ROUTE:-europe}
+      RIOT_PLATFORM_ROUTE: ${RIOT_PLATFORM_ROUTE:-euw1}
+      RSO_CLIENT_ID: ${RSO_CLIENT_ID:?set RSO_CLIENT_ID in deploy/production/.env}
+      RSO_CLIENT_SECRET: ${RSO_CLIENT_SECRET:?set RSO_CLIENT_SECRET in deploy/production/.env}
+      RSO_REDIRECT_URI: ${RSO_REDIRECT_URI:?set RSO_REDIRECT_URI in deploy/production/.env}
+      RSO_POST_LOGIN_REDIRECT: ${RSO_POST_LOGIN_REDIRECT:?set RSO_POST_LOGIN_REDIRECT in deploy/production/.env}
+      RSO_SESSION_TTL_HOURS: ${RSO_SESSION_TTL_HOURS:-720}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_FREE_VRAM_MB: ${OLLAMA_FREE_VRAM_MB:-}
+      OLLAMA_THINK: ${OLLAMA_THINK:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    expose:
+      - '3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10-alpine
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in deploy/production/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - rifter-caddy-data:/data
+      - rifter-caddy-config:/config
+    ports:
+      - '80:80'
+      - '443:443'
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  rifter-caddy-data:
+  rifter-caddy-config:

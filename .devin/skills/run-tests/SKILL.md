@@ -34,7 +34,7 @@ Run from the repository root. All TypeScript units use Vitest and exit after one
 
 Lint and format (root, whole repo): `pnpm lint` (ESLint, `eslint.config.mjs`) and `pnpm format:check` (Prettier); fix with `pnpm format`. CI enforces both on task branches and PRs.
 
-Compose checks: `docker compose config --quiet` and `docker compose -f docker-compose.backend.yml config --quiet` for static validation; `docker compose up -d` then curl `http://localhost:3000/health` and `http://localhost:4200/` then `docker compose down` for the live check. Do not run compose alongside the local dev servers — ports 3000, 4200, and 5432 overlap.
+Compose checks: `docker compose config --quiet`, `docker compose -f docker-compose.backend.yml config --quiet`, and `docker compose --env-file deploy/production/.env.example -f deploy/production/docker-compose.yml config --quiet` for static validation; `docker compose up -d` then curl `http://localhost:3000/health` and `http://localhost:4200/` then `docker compose down` for the live check. Do not run compose alongside the local dev servers — ports 3000, 4200, and 5432 overlap.
 
 On Windows PowerShell, use `npm.cmd`/`pnpm.cmd` if execution policy blocks the `.ps1` shims; do not change execution policy. Environment quirks and output discipline: `.devin/references/env-windows.md`.
 
@@ -46,7 +46,7 @@ Local pre-push verification mirrors `.github/workflows/ci.yml` step order — `p
 2. `pnpm -r build` — before tests: consumers resolve workspace exports to `dist/`, which only exists after build.
 3. `pnpm -r test`
 4. `node --test .devin/tests/config.test.mjs`
-5. `docker compose config --quiet` and `docker compose -f docker-compose.backend.yml config --quiet`
+5. `docker compose config --quiet`, `docker compose -f docker-compose.backend.yml config --quiet`, and `docker compose --env-file deploy/production/.env.example -f deploy/production/docker-compose.yml config --quiet`
 6. `pnpm lint`
 7. `pnpm format:check`
 

@@ -18,7 +18,8 @@ function guard(isPublic: boolean) {
   const reflector = { getAllAndOverride: () => isPublic } as never;
   const config = { get: () => SECRET } as never;
   const resolver = { resolve: async () => ({ puuid: "dev-puuid" }) } as never;
-  return new TokenAuthGuard(reflector, config, resolver);
+  const sessions = { resolvePuuid: async () => undefined } as never;
+  return new TokenAuthGuard(reflector, config, resolver, sessions);
 }
 
 describe("TokenAuthGuard", () => {
@@ -40,6 +41,27 @@ describe("TokenAuthGuard", () => {
     await expect(guard(false).canActivate(contextWith({ "x-rifter-token": "x" }))).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+
+  it("accepts a valid browser session cookie without the shared bearer", async () => {
+    const reflector = { getAllAndOverride: () => false } as never;
+    const config = { get: () => SECRET } as never;
+    const resolver = { resolve: async () => ({ puuid: "dev-puuid" }) } as never;
+    const sessions = { resolvePuuid: async () => "session-puuid" } as never;
+    const ctx = contextWith({ cookie: "rifter_session=abcDEF123_-abcDEF123_-abcDEF123_-abcDEF123_-" });
+    const request = ctx.switchToHttp().getRequest<{ identity?: { puuid: string } }>();
+    await expect(new TokenAuthGuard(reflector, config, resolver, sessions).canActivate(ctx)).resolves.toBe(true);
+    expect(request.identity).toEqual({ puuid: "session-puuid" });
+  });
+
+  it("rejects when neither bearer nor browser session is valid", async () => {
+    const reflector = { getAllAndOverride: () => false } as never;
+    const config = { get: () => SECRET } as never;
+    const resolver = { resolve: async () => ({ puuid: "dev-puuid" }) } as never;
+    const sessions = { resolvePuuid: async () => undefined } as never;
+    await expect(
+      new TokenAuthGuard(reflector, config, resolver, sessions).canActivate(contextWith({})),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it("accepts the token and attaches the resolved identity", async () => {

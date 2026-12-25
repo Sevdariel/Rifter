@@ -1,0 +1,47 @@
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public API health
+        id: check
+        run: |
+          if [ -z "${{ vars.API_HEALTHCHECK_URL }}" ]; then
+            echo 'API_HEALTHCHECK_URL repository variable is not configured; skipping.'
+            exit 0
+          fi
+          status=$(curl --silent --show-error --output /tmp/rifter-health.json --write-out '%{http_code}' --max-time 10 "${{ vars.API_HEALTHCHECK_URL }}") || status=000
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          cat /tmp/rifter-health.json 2>/dev/null || true
+      - name: Open an incident issue on failure
+        if: steps.check.outputs.status != '200' && vars.API_HEALTHCHECK_URL != ''
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const title = `Production API health check failed (${new Date().toISOString()})`;
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'incident',
+              per_page: 10,
+            });
+            if (existing.data.some((issue) => issue.title.startsWith('Production API health check failed'))) return;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              labels: ['incident'],
+              body: `Automated uptime check returned HTTP ${{ steps.check.outputs.status }} for the configured production health endpoint.\n\nInvestigate API/container ingress health and close this issue after recovery.`,
+            });

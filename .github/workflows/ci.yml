@@ -59,6 +59,7 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose -f docker-compose.backend.yml config --quiet
+          docker compose --env-file deploy/production/.env.example -f deploy/production/docker-compose.yml config --quiet
 
   rust:
     strategy:
@@ -79,6 +80,27 @@ jobs:
       - name: Check and test desktop crate
         if: hashFiles('apps/desktop/src-tauri/Cargo.toml') != ''
         working-directory: apps/desktop/src-tauri
+        run: |
+          cargo +1.100.0 fmt --all --check
+          cargo +1.100.0 check --locked --all-targets
+          cargo +1.100.0 clippy --locked --all-targets -- -D warnings
+          cargo +1.100.0 test --locked
+
+  rust-parser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        if: hashFiles('services/rofl-parser/Cargo.toml') != ''
+        run: rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
+
+      - name: Check and test ROFL parser crate
+        if: hashFiles('services/rofl-parser/Cargo.toml') != ''
+        working-directory: services/rofl-parser
         run: |
           cargo +1.100.0 fmt --all --check
           cargo +1.100.0 check --locked --all-targets

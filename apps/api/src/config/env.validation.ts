@@ -10,6 +10,9 @@ const loopbackUrl = (field: string) =>
     message: `${field} must point to a loopback or host-gateway host`,
   });
 
+const emptyAsUndefined = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema);
+
 const csvList = z.string().transform((value) =>
   value
     .split(",")
@@ -25,10 +28,20 @@ const envSchema = z
     LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
 
     API_AUTH_TOKEN: z.string().min(16),
-    DEV_PUUID: z.string().min(1).optional(),
+    DEV_PUUID: emptyAsUndefined(z.string().min(1).optional()),
     CORS_ORIGINS: csvList.prefault("http://localhost:4200"),
+    RSO_CLIENT_ID: emptyAsUndefined(z.string().min(1).optional()),
+    RSO_CLIENT_SECRET: emptyAsUndefined(z.string().min(1).optional()),
+    RSO_REDIRECT_URI: emptyAsUndefined(z.url().optional()),
+    RSO_POST_LOGIN_REDIRECT: emptyAsUndefined(z.url().optional()),
+    RSO_SESSION_TTL_HOURS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 90)
+      .default(24 * 30),
 
-    DATABASE_URL: z.url().optional(),
+    DATABASE_URL: emptyAsUndefined(z.url().optional()),
     S3_BUCKET: z
       .string()
       .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)
@@ -65,15 +78,11 @@ const envSchema = z
     OLLAMA_BASE_URL: loopbackUrl("OLLAMA_BASE_URL").default("http://localhost:11434"),
     // Forced model tag — bypasses VRAM tier selection when set. Empty string
     // counts as unset: compose passthroughs substitute "" for absent vars.
-    OLLAMA_MODEL: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(1).optional()),
+    OLLAMA_MODEL: emptyAsUndefined(z.string().min(1).optional()),
     // Forced free-VRAM figure (MiB) — probe override for hosts without nvidia-smi.
     // Same empty-as-unset rule; otherwise coercion would turn "" into 0 MiB.
-    OLLAMA_FREE_VRAM_MB: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      z.coerce.number().int().min(0).optional(),
-    ),
-    OLLAMA_THINK: z.preprocess(
-      (value) => (value === "" ? undefined : value),
+    OLLAMA_FREE_VRAM_MB: emptyAsUndefined(z.coerce.number().int().min(0).optional()),
+    OLLAMA_THINK: emptyAsUndefined(
       z
         .enum(["true", "false"])
         .default("false")
@@ -86,11 +95,32 @@ const envSchema = z
       .transform((value) => value === "true"),
     ANALYSIS_WORKER_POLL_MS: z.coerce.number().int().min(1000).default(5000),
     JOB_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
-    SENTRY_DSN: z.url().optional(),
+    SENTRY_DSN: emptyAsUndefined(z.url().optional()),
   })
   .refine((env) => Boolean(env.S3_ACCESS_KEY_ID) === Boolean(env.S3_SECRET_ACCESS_KEY), {
     message: "Set both S3 credential variables or neither",
-  });
+  })
+  .refine(
+    (env) =>
+      [env.RSO_CLIENT_ID, env.RSO_CLIENT_SECRET, env.RSO_REDIRECT_URI, env.RSO_POST_LOGIN_REDIRECT].every(Boolean) ||
+      [env.RSO_CLIENT_ID, env.RSO_CLIENT_SECRET, env.RSO_REDIRECT_URI, env.RSO_POST_LOGIN_REDIRECT].every(
+        (value) => !value,
+      ),
+    { message: "Set all RSO variables or none" },
+  )
+  .refine(
+    (env) => env.NODE_ENV !== "production" || !env.RSO_REDIRECT_URI || env.RSO_REDIRECT_URI.startsWith("https://"),
+    {
+      message: "Production RSO redirect URIs must use HTTPS",
+    },
+  )
+  .refine(
+    (env) =>
+      env.NODE_ENV !== "production" ||
+      !env.RSO_POST_LOGIN_REDIRECT ||
+      env.RSO_POST_LOGIN_REDIRECT.startsWith("https://"),
+    { message: "Production post-login redirects must use HTTPS" },
+  );
 
 export type Env = z.infer<typeof envSchema>;
 
