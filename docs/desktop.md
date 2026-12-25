@@ -15,15 +15,27 @@ Retryable failures wait 5, 10, 20, 40, then 80 seconds; the sixth failed
 attempt, or any permanent failure, ends the job. Attempts and deadlines
 survive restart; terminal jobs also retain their deduplication entry.
 
-The queue does not start background uploads on its own. Connecting it to an
-opt-in desktop worker with an authenticated API transport is not part of this
-module; replay capture remains local by default.
+The native runtime connects the queue to an opt-in API worker. Set
+`RIFTER_API_BASE_URL` and `RIFTER_API_TOKEN` before starting the desktop app:
+the base URL must be HTTPS, except loopback HTTP for local development, and
+the token is the backend machine credential. The token stays in process memory
+and is never written to the journal. When a stable `.rofl` is ready, the worker
+derives the full Match-V5 ID from the replay filename, syncs that match if
+needed, and uploads the `.rofl` plus the matching Live Client Data JSON. The
+API's conditional-create contract makes retries after a crash idempotent.
+
+This environment-variable transport is a development/self-hosted opt-in. It is
+not the end-user production authentication model: a distributed desktop app
+must not carry the shared machine token. Production desktop sign-in needs a
+per-user device authorization flow or OS-keychain-backed token storage before
+the upload worker is enabled there. Without the two variables, replay capture
+remains local by default.
 
 Rifter Desktop is a Windows and macOS companion for the web app. While it is
 running, it discovers the locally running League client, records your own visible
 match stats, and requests your replay after a confirmed match end. Captures stay
-on this device. No live coaching, scouting, hidden information, replay upload,
-or automated gameplay is provided.
+on this device unless the authenticated upload worker described above is enabled.
+No live coaching, scouting, hidden information, or automated gameplay is provided.
 
 ## Run locally
 
@@ -87,11 +99,14 @@ hidden information, or run while a live game is being coached.
 - `platform.rs` finds the lockfile relative to the running League client on
   Windows and macOS; `lcu.rs` validates the port and matches the lockfile PID to
   that process. The lockfile password stays in memory and is never logged.
-- The only network destinations are the two loopback client services. The
+- Game-client capture uses only the two loopback client services. Those
   clients trust Riot's
   [League certificate authority](https://static.developer.riotgames.com/docs/lol/riotgames.pem)
   rather than system roots, with hostname checks relaxed only for these fixed
-  loopback connections. HTTP redirects and proxies are disabled.
+  loopback connections. HTTP redirects and proxies are disabled. The separate
+  opt-in API upload client uses normal platform TLS, accepts HTTPS for remote
+  APIs or loopback HTTP for development, disables redirects, and sends only the
+  configured machine token, match ID, and replay files to the configured API.
 - `capture_runtime.rs` watches LCU gameflow over WebSocket and uses a periodic
   REST read to reconcile phase changes or reconnects. While `InProgress`,
   `live_capture.rs` performs read-only polling of Live Client Data on port 2999. It buffers only the active player's CS, current unspent gold, KDA, game

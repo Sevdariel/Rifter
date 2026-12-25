@@ -6,6 +6,8 @@ use crate::{
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -41,6 +43,14 @@ struct Replay {
     game: OwnGame,
     watcher: ReplayWatcher,
     expires: Instant,
+    capture_json: Option<PathBuf>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct CompletedReplay {
+    pub(crate) game_id: String,
+    pub(crate) rofl: PathBuf,
+    pub(crate) json: PathBuf,
 }
 
 #[derive(Default)]
@@ -51,6 +61,7 @@ struct Monitor {
     capture_status: CaptureStatus,
     lcu_status: LcuStatus,
     ready_replay: Option<PathBuf>,
+    ready_upload: Option<CompletedReplay>,
 }
 
 impl Monitor {
@@ -109,12 +120,16 @@ impl Monitor {
             return;
         };
         self.last_finished = Some(game);
-        self.capture_status = match capture.save(folder).await {
+        let saved = capture.save(folder).await;
+        self.capture_status = match saved {
             Ok(true) => CaptureStatus::Saved,
             Ok(false) => CaptureStatus::Idle,
             Err(_) => CaptureStatus::SaveFailed,
         };
+        let capture_json =
+            matches!(saved, Ok(true)).then(|| folder.join(format!("{}.json", game.id)));
         self.ready_replay = None;
+        self.ready_upload = None;
         self.replay = None;
         self.lcu_status.replay = ReplayStatus::Failed;
         if let Ok(folder) = lcu.replay_folder().await
@@ -125,6 +140,7 @@ impl Monitor {
                 game,
                 watcher: ReplayWatcher::new(folder, game.id),
                 expires: Instant::now() + REPLAY_TIMEOUT,
+                capture_json,
             });
             self.lcu_status.replay = ReplayStatus::Waiting;
         }
@@ -147,6 +163,15 @@ impl Monitor {
         };
         match result {
             Ok(Some(path)) => {
+                if let (Some(game_id), Some(json)) =
+                    (full_game_id(&path), replay.capture_json.clone())
+                {
+                    self.ready_upload = Some(CompletedReplay {
+                        game_id,
+                        rofl: path.clone(),
+                        json,
+                    });
+                }
                 self.ready_replay = Some(path);
                 self.lcu_status.replay = ReplayStatus::Ready;
                 self.replay = None;
@@ -158,20 +183,75 @@ impl Monitor {
             }
         }
     }
+    fn ready_upload(&self) -> Option<CompletedReplay> {
+        self.ready_upload.clone()
+    }
+
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    fn clear_ready_upload(&mut self, game_id: &str) {
+        if self
+            .ready_upload
+            .as_ref()
+            .is_some_and(|upload| upload.game_id == game_id)
+        {
+            self.ready_upload = None;
+        }
+    }
+}
+
+fn full_game_id(path: &Path) -> Option<String> {
+    let stem = path.file_stem()?.to_str()?;
+    let (platform, id) = stem.split_once('-')?;
+    if platform.is_empty()
+        || !platform.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        || id.is_empty()
+        || !id.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    Some(format!("{platform}_{id}"))
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+fn unix_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
 }
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(crate) mod native {
     use super::*;
     use crate::{
+        api_upload::ApiUploadTransport,
         lcu::{Lcu, Lockfile, Socket, phase_notice},
         live_capture::LiveClient,
         platform, riot_http,
+        upload_queue::{ReplayFiles, UploadQueue},
     };
     use tokio::sync::watch;
 
     const POLL_INTERVAL: Duration = Duration::from_secs(4);
     const DISCOVERY_INTERVAL: Duration = Duration::from_secs(8);
+
+    struct UploadRuntime {
+        queue: UploadQueue,
+        transport: ApiUploadTransport,
+    }
+
+    impl UploadRuntime {
+        async fn open(folder: &Path) -> Option<Self> {
+            let transport = ApiUploadTransport::from_env()?;
+            match UploadQueue::open(folder.join("upload-queue.json")).await {
+                Ok(queue) => Some(Self { queue, transport }),
+                Err(error) => {
+                    log::error!("upload queue disabled: {error}");
+                    None
+                }
+            }
+        }
+    }
 
     pub(crate) struct Runtime {
         pub(crate) status: watch::Receiver<(CaptureStatus, LcuStatus)>,
@@ -197,6 +277,7 @@ pub(crate) mod native {
         };
         let live = LiveClient(client.clone());
         let mut monitor = Monitor::default();
+        let mut uploads = UploadRuntime::open(&folder).await;
         let mut discovery = Instant::now();
         let mut connection: Option<Lcu> = None;
         let mut socket: Option<Socket> = None;
@@ -234,6 +315,29 @@ pub(crate) mod native {
             }
             if let Some(lcu) = &connection {
                 monitor.tick(lcu, &live, &folder).await;
+            }
+            if let Some(upload) = &mut uploads {
+                if let Some(done) = monitor.ready_upload() {
+                    let files = ReplayFiles {
+                        rofl: done.rofl,
+                        json: done.json,
+                    };
+                    if upload
+                        .queue
+                        .enqueue(done.game_id.clone(), files, unix_ms())
+                        .await
+                        .is_ok()
+                    {
+                        monitor.clear_ready_upload(&done.game_id);
+                    }
+                }
+                if let Err(error) = upload
+                    .queue
+                    .process_next(&upload.transport, unix_ms())
+                    .await
+                {
+                    log::warn!("upload queue processing failed: {error}");
+                }
             }
             tx.send_replace((monitor.capture_status, monitor.lcu_status));
             match socket.as_mut() {
@@ -347,11 +451,34 @@ mod tests {
         tokio::fs::write(&replay, b"fixture").await?;
         monitor.tick(&lcu, &live, &captures).await;
         monitor.tick(&lcu, &live, &captures).await;
-        assert_eq!(monitor.ready_replay, Some(replay));
+        assert_eq!(monitor.ready_replay, Some(replay.clone()));
+        assert_eq!(
+            monitor.ready_upload(),
+            Some(CompletedReplay {
+                game_id: "EUW1_42".into(),
+                rofl: replay,
+                json: captures.join("42.json"),
+            }),
+        );
         assert_eq!(monitor.lcu_status.replay, ReplayStatus::Ready);
         assert_eq!(live.samples.get(), 1);
         assert_eq!(lcu.downloads.get(), 1);
         Ok(())
+    }
+
+    #[test]
+    fn derives_match_id_only_from_platform_dash_numeric_replay_names() {
+        assert_eq!(
+            full_game_id(Path::new("EUW1-42.rofl")).as_deref(),
+            Some("EUW1_42")
+        );
+        assert_eq!(
+            full_game_id(Path::new("EUN1-4036262097.rofl")).as_deref(),
+            Some("EUN1_4036262097")
+        );
+        assert_eq!(full_game_id(Path::new("EUW1_42.rofl")), None);
+        assert_eq!(full_game_id(Path::new("-42.rofl")), None);
+        assert_eq!(full_game_id(Path::new("EUW1-abc.rofl")), None);
     }
 
     #[tokio::test]
