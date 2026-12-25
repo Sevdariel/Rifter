@@ -6,7 +6,7 @@
 - Figma node: `24:536` — https://www.figma.com/design/l34FZ4ZhQpkOc172pkcjfs/Rifter?node-id=24-536; shell fragment `24:542` — https://www.figma.com/design/l34FZ4ZhQpkOc172pkcjfs/Rifter?node-id=24-542
 - Status: `accepted`
 - Accepted on: `2026-12-20` within `24:298`
-- Related views: `/matches`, `/reports/:matchId`, `/dev`
+- Related views: `/matches`, `/reports/:matchId`
 - Related components: Not applicable — the accepted shell currently composes text-only nav items.
 
 ## Purpose

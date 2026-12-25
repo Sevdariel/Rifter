@@ -5,8 +5,9 @@ Riot, enqueue analysis jobs, watch job status, and view the generated coaching
 reports. Built to debug the pipeline without curl.
 
 **This is not product UI.** It is exempt from the Figma design-acceptance gate
-(`.devin/rules/design-acceptance.md`), uses no design-system components, and
-will be replaced by the real views in M4.
+(`.devin/rules/design-acceptance.md`) and uses no design-system components. The
+accepted M4 product views replace it in product navigation; these pages remain
+available only by direct URL as a diagnostic harness.
 
 ## Usage
 
@@ -78,7 +79,7 @@ the compose-internal `api` hostname. For sync to work the root `.env` needs
   origin matches the configured `apiBaseUrl` (parsed-URL comparison in
   `features/auth/helpers/same-origin.ts`, not a string prefix — a lookalike host gets no
   token).
-- Error banners render `httpErrorMessage` (`features/dev/helpers/`), which
+- Error banners render `httpErrorMessage` (`features/config/helpers/`), which
   prefers the API's own `{error: {message}}` body and falls back to the
   transport message. `HttpErrorResponse` does not extend `Error`, so a plain
   `instanceof Error` check misses it and used to render "[object Object]".
@@ -89,7 +90,7 @@ the compose-internal `api` hostname. For sync to work the root `.env` needs
   and `reports` features), each returning observables and backed by a
   `*-api.model.ts` file in the feature's `models/` folder. The DTOs mirror `apps/api` response types (dates
   serialize to ISO strings). `AnalysisReport` comes from `@rifter/analysis`;
-  the product UI replaces these copies with a proper contract layer.
+  feature-local wire DTOs intentionally mirror the API responses.
 - The dev views follow the store/facade/resolver pattern: a route resolver
   preloads data before render, the facade orchestrates API calls, polling and
   actions (observables end to end — no promises), the signal store holds state

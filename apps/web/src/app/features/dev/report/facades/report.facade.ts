@@ -4,7 +4,7 @@ import { catchError, map, tap } from 'rxjs/operators';
 
 import { ReportsApi } from '../../../reports/api/reports-api';
 import { ReportStore } from '../stores/report.store';
-import { httpErrorMessage } from '../../helpers/http-error-message';
+import { httpErrorMessage } from '../../../config/helpers/http-error-message';
 
 /** Orchestrates report-detail data: API calls and store updates. The view reads the store. */
 @Service()

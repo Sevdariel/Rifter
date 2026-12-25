@@ -20,7 +20,7 @@ The current direction is a starting point, not a permanent brand freeze: modern 
 - English copy first, implemented with Angular built-in compile-time i18n from the start.
 - A future language switch navigates or reloads to the same route in the selected locale; it is not a runtime in-place swap.
 - Web desktop `1440x900` is the only formally accepted viewport in M4.
-- Product routes are `/matches` and `/reports/:matchId`; `/dev` remains a diagnostic harness.
+- Product routes are `/matches` and `/reports/:matchId`; `/dev` remains a hidden diagnostic harness outside product navigation.
 - The match list keeps sync and analysis actions while gaining player-facing match context.
 - The report view emphasizes coaching readability through a priority moment and moment panels; raw JSON remains dev-only.
 - Champion icons use versioned Data Dragon assets with text fallbacks and required Riot legal notice.

@@ -5,7 +5,7 @@ import { catchError, filter, finalize, map, switchMap, take, tap } from 'rxjs/op
 
 import { AnalysisApi } from '../../analysis/api/analysis-api';
 import type { AnalysisJobView } from '../../analysis/models/analysis-api.model';
-import { httpErrorMessage } from '../../dev/helpers/http-error-message';
+import { httpErrorMessage } from '../../config/helpers/http-error-message';
 import { ReportsApi } from '../../reports/api/reports-api';
 import { MatchesApi } from '../api/matches-api';
 import { POLL_MS, SYNC_RECENT_COUNT } from '../consts/match-list.const';
