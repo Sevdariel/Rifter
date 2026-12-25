@@ -1,0 +1,25 @@
+.setting-row {
+  margin-block-end: var(--rt-space-16);
+}
+
+.setting-row label {
+  display: flex;
+  gap: var(--rt-space-8);
+  align-items: center;
+}
+
+.setting-help {
+  margin-block-start: var(--rt-space-4);
+  color: var(--rt-color-text-muted);
+}
+
+.upload-form {
+  display: grid;
+  gap: var(--rt-space-12);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rt-space-8);
+}

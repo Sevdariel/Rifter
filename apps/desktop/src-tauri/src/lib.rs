@@ -2,6 +2,16 @@ use serde::Serialize;
 
 pub mod upload_queue;
 
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod api_upload;
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod keychain;
+#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+mod settings;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod settings_store;
+
 #[cfg(any(test, target_os = "windows", target_os = "macos"))]
 mod capture_runtime;
 #[cfg(any(test, target_os = "windows", target_os = "macos"))]
@@ -73,13 +83,69 @@ mod replay_commands {
 }
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
+mod settings_commands {
+    use crate::settings::DesktopSettingsView;
+    use crate::settings_store::{SettingsError, SettingsStore};
+    use std::sync::Arc;
+
+    #[tauri::command]
+    pub fn get_desktop_settings(
+        settings: tauri::State<'_, Arc<SettingsStore>>,
+    ) -> DesktopSettingsView {
+        settings.view()
+    }
+
+    #[tauri::command]
+    pub async fn set_recording_enabled(
+        settings: tauri::State<'_, Arc<SettingsStore>>,
+        enabled: bool,
+    ) -> Result<(), SettingsError> {
+        let store = settings.inner().clone();
+        store.set_recording_enabled(enabled).await
+    }
+
+    #[tauri::command]
+    pub async fn set_sync_enabled(
+        settings: tauri::State<'_, Arc<SettingsStore>>,
+        enabled: bool,
+    ) -> Result<(), SettingsError> {
+        let store = settings.inner().clone();
+        store.set_sync_enabled(enabled).await
+    }
+
+    #[tauri::command]
+    pub async fn configure_upload(
+        settings: tauri::State<'_, Arc<SettingsStore>>,
+        base_url: String,
+        token: String,
+    ) -> Result<(), SettingsError> {
+        let store = settings.inner().clone();
+        store.configure_upload(base_url, token).await
+    }
+
+    #[tauri::command]
+    pub async fn clear_upload(
+        settings: tauri::State<'_, Arc<SettingsStore>>,
+    ) -> Result<(), SettingsError> {
+        let store = settings.inner().clone();
+        store.clear_upload().await
+    }
+}
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub fn run() -> tauri::Result<()> {
     use tauri::Manager;
 
     tauri::Builder::default()
         .setup(|app| {
-            let folder = app.path().app_local_data_dir()?.join("captures");
-            app.manage(capture_runtime::native::start(folder));
+            let root = app.path().app_local_data_dir()?;
+            let settings = settings_store::SettingsStore::open(root.join("settings.json"));
+            let settings_rx = settings.subscribe();
+            app.manage(settings);
+            app.manage(capture_runtime::native::start(
+                root.join("captures"),
+                settings_rx,
+            ));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -87,7 +153,12 @@ pub fn run() -> tauri::Result<()> {
             commands::app_info,
             native_status::get_capture_status,
             native_status::get_lcu_status,
-            replay_commands::seek_replay
+            replay_commands::seek_replay,
+            settings_commands::get_desktop_settings,
+            settings_commands::set_recording_enabled,
+            settings_commands::set_sync_enabled,
+            settings_commands::configure_upload,
+            settings_commands::clear_upload
         ])
         .run(tauri::generate_context!())
 }

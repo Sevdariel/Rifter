@@ -6,6 +6,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "app_info",
             "get_capture_status",
             "get_lcu_status",
+            "get_desktop_settings",
+            "set_recording_enabled",
+            "set_sync_enabled",
+            "configure_upload",
+            "clear_upload",
         ]),
     ))?;
 
