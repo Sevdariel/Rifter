@@ -58,6 +58,8 @@ Fill in `apps/api/.env` (never committed):
   history. Get your PUUID with the account-v1 endpoint:
   `curl "https://europe.api.riotgames.com/riot/account/v1/accounts/by-riot-id/<gameName>/<tagLine>?api_key=<RIOT_API_KEY>"`
 
+Private Riot-review staging assets live in `deploy/staging/` and `docs/staging.md`; they provide a deterministic sanitized demo behind a staging-only reviewer session, not production auth.
+
 RSO browser sign-in is implemented separately through the optional `RSO_*`
 variables; see `docs/rso.md`. Do not put the shared machine token in public
 production web configuration.

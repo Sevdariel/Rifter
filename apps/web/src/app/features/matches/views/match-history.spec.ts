@@ -134,6 +134,23 @@ describe('MatchHistory', () => {
     expect(host.querySelector('td a')?.textContent.trim()).toBe('View report');
   });
 
+  it('hides mutation controls for read-only reviewer sessions', () => {
+    const { host } = setup(of([MATCH]), false, {
+      writeAllowed: false,
+      running: false,
+      done: true,
+      listed: 0,
+      fetched: 0,
+      stored: 0,
+      skippedCached: 0,
+      skippedNonSr: 0,
+      failed: 0,
+    });
+    expect(host.textContent).not.toContain('Sync recent 5');
+    expect(host.textContent).not.toContain('Sync all');
+    expect(host.textContent).not.toContain('Analyze');
+  });
+
   it('shows the empty state when there are no matches', () => {
     const { host } = setup(of([]));
     expect(host.textContent).toContain('No matches to show');
@@ -175,6 +192,7 @@ describe('MatchHistory', () => {
     { failed: 0, lastError: undefined, showsAlert: false },
   ])('shows a sync error only on failure: %o', ({ failed, lastError, showsAlert }) => {
     const { host } = setup(of([MATCH]), false, {
+      writeAllowed: true,
       running: false,
       done: true,
       listed: 0,

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rifter Privacy Policy</title>
+  </head>
+  <body>
+    <main>
+      <h1>Rifter Privacy Policy</h1>
+      <p>Last updated: {{LAST_UPDATED}}</p>
+      <p>Controller: {{OPERATOR_NAME}}, contact: {{CONTACT_EMAIL}}</p>
+
+      <h2>Data we process</h2>
+      <ul>
+        <li>Riot account identifiers returned through Riot Sign-On, including the player's PUUID.</li>
+        <li>Match metadata and timelines for the authenticated player's own games.</li>
+        <li>Replay files and replay-derived data explicitly uploaded by the player's desktop app.</li>
+        <li>Technical logs, security events, and operational metrics needed to run the service.</li>
+      </ul>
+
+      <h2>Purposes</h2>
+      <p>
+        We process this data to authenticate the player, retrieve and store their own match data, generate post-match
+        coaching reports, operate replay features, secure the service, and diagnose failures.
+      </p>
+
+      <h2>What we do not do</h2>
+      <p>
+        Rifter does not sell player data, broker Riot data, provide opponent scouting, display hidden in-game
+        information, automate gameplay input, or provide live in-game coaching advice.
+      </p>
+
+      <h2>Retention</h2>
+      <p>
+        Replay source files are retained for {{REPLAY_RETENTION}} unless the user deletes them earlier. Match caches,
+        analysis reports, sessions, and operational logs are retained for {{DATA_RETENTION}} unless a longer period is
+        required for security or legal reasons.
+      </p>
+
+      <h2>Processors and recipients</h2>
+      <p>
+        Hosting, database, object-storage, error-reporting, and model-runtime providers process data only as needed to
+        operate Rifter: {{PROCESSORS}}. Riot Games acts as the identity and game-data provider under its own terms and
+        policies.
+      </p>
+
+      <h2>Security</h2>
+      <p>
+        Access tokens and API keys are stored only on backend infrastructure or the user's operating-system credential
+        store. Browser sessions are opaque, server-side, and stored as hashes. Access to production data is limited to
+        the operator.
+      </p>
+
+      <h2>Your rights and deletion</h2>
+      <p>
+        Depending on applicable law, you may request access, correction, export, deletion, restriction, or objection by
+        contacting {{CONTACT_EMAIL}}. You can revoke Riot Sign-On access through Riot account settings and request
+        deletion of server-side replay or report data through {{CONTACT_EMAIL}}.
+      </p>
+
+      <h2>International transfers</h2>
+      <p>
+        If data is processed outside your country, the operator uses appropriate safeguards required by applicable law:
+        {{TRANSFER_SAFEGUARDS}}.
+      </p>
+    </main>
+  </body>
+</html>

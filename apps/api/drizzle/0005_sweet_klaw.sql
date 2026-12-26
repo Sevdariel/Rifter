@@ -1,0 +1,1 @@
+ALTER TABLE "auth_sessions" ADD COLUMN "session_kind" text DEFAULT 'rso' NOT NULL;

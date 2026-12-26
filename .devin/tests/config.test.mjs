@@ -855,6 +855,7 @@ test('root manifest verify:ci mirrors the CI workflow steps in order', () => {
     'pnpm install --frozen-lockfile',
     'pnpm -r build',
     'pnpm -r test',
+    'pnpm -C apps/api test:int',
     'node --test .devin/tests/config.test.mjs',
     'docker compose config --quiet',
     'docker compose -f docker-compose.backend.yml config --quiet',

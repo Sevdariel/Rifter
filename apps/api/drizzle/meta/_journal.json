@@ -36,6 +36,13 @@
       "when": 1798159268053,
       "tag": "0004_rso-sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798238151632,
+      "tag": "0005_sweet_klaw",
+      "breakpoints": true
     }
   ]
 }

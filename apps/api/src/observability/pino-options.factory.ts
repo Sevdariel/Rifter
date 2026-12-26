@@ -19,6 +19,16 @@ function genReqId(req: IncomingMessage, res: ServerResponse): string {
   return randomUUID();
 }
 
+type SerializedAccessLogRequest = Record<string, unknown> & { url?: unknown; query?: unknown };
+
+/** OAuth callback codes/states must never reach access logs through the URL or parsed query object. */
+function scrubAccessLogRequest(serialized: SerializedAccessLogRequest): SerializedAccessLogRequest {
+  const scrubbed = { ...serialized };
+  if (typeof scrubbed.url === "string") scrubbed.url = scrubbed.url.split("?")[0];
+  delete scrubbed.query;
+  return scrubbed;
+}
+
 /**
  * nestjs-pino options: one JSON line per request, every log line stamped
  * with the request id (inbound `x-request-id` honored for correlation),
@@ -32,12 +42,16 @@ export function pinoOptions(config: ConfigService<Env, true>): Params {
       autoLogging: {
         ignore: (req) => QUIET_PATHS.has((req.url ?? "").split("?")[0] ?? ""),
       },
+      serializers: {
+        req: scrubAccessLogRequest,
+      },
       redact: {
         paths: [
           "req.headers.authorization",
           "req.headers.cookie",
           "req.headers['x-rifter-token']",
           'req.headers["x-riot-token"]',
+          "res.headers['set-cookie']",
         ],
         censor: "[Redacted]",
       },

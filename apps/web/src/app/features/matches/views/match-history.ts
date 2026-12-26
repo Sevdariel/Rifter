@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { PROMPT_VERSION, REPORT_CONTRACT_VERSION } from '@rifter/analysis';
@@ -57,6 +57,7 @@ export class MatchHistory {
   private readonly destroyRef = inject(DestroyRef);
   private readonly config = inject(AppConfig);
   protected readonly facade = inject(MatchHistoryFacade);
+  private readonly syncDialog = viewChild(Modal);
   protected readonly loginUrl = `${this.config.apiBaseUrl}/auth/rso/login`;
   protected readonly unauthenticated = computed(() => this.facade.errorStatus() === 401);
   protected readonly statusOptions = STATUS_OPTIONS;
@@ -66,6 +67,7 @@ export class MatchHistory {
   protected readonly loading = signal(true);
   protected readonly dismissed = signal(false);
   protected readonly syncing = computed(() => this.facade.syncStatus()?.running === true);
+  protected readonly readOnly = computed(() => this.facade.syncStatus()?.writeAllowed === false);
   protected readonly hasError = computed(() => {
     const sync = this.facade.syncStatus();
     return Boolean(this.facade.error() || sync?.failed || sync?.lastError);
@@ -105,6 +107,19 @@ export class MatchHistory {
         finalize(() => this.loading.set(false)),
       )
       .subscribe();
+  }
+
+  protected openSyncDialog(): void {
+    this.syncDialog()?.open();
+  }
+
+  protected closeSyncDialog(): void {
+    this.syncDialog()?.close();
+  }
+
+  protected confirmSyncAll(): void {
+    this.closeSyncDialog();
+    this.sync(true);
   }
 
   protected sync(all: boolean): void {
