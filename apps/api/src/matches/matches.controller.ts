@@ -16,7 +16,7 @@ import {
   type SyncOneResult,
   type SyncRecentBody,
   type SyncRecentResult,
-  type SyncStatus,
+  type SyncStatusResponse,
 } from "./matches.types";
 
 const SYNC_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
@@ -53,15 +53,17 @@ export class MatchesController {
   public syncAll(
     @Identity() identity: PlayerIdentity,
     @Body(new ZodValidationPipe(syncAllBodySchema)) body: SyncAllBody,
-  ): SyncStatus {
+  ): SyncStatusResponse {
     const status = this.matchesService.syncAll(identity.puuid, body.from);
-    return status;
+    const response: SyncStatusResponse = { ...status, writeAllowed: true };
+    return response;
   }
 
   @Get("sync/status")
-  public syncStatus(): SyncStatus {
+  public syncStatus(@Identity() identity: PlayerIdentity): SyncStatusResponse {
     const status = this.matchesService.syncStatus();
-    return status;
+    const response: SyncStatusResponse = { ...status, writeAllowed: identity.readOnly !== true };
+    return response;
   }
 
   @Get()

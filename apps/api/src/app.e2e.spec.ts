@@ -169,6 +169,12 @@ describe("api e2e (security pipeline)", () => {
     expect(html).not.toContain(process.env.STAGING_REVIEWER_CODE ?? "missing");
   });
 
+  it("redirects the generic sign-in link to reviewer access when RSO is disabled on staging", async () => {
+    const res = await fetch(`${base}/auth/rso/login`, { redirect: "manual" });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/auth/staging/reviewer");
+  });
+
   it("parses urlencoded reviewer sign-in and rejects a bad code without leaking it", async () => {
     const res = await fetch(`${base}/auth/staging/reviewer`, {
       method: "POST",

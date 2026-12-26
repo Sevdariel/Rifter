@@ -74,6 +74,9 @@ if (!existsSync(envPath)) {
   if (webDomain && apiDomain && webDomain === apiDomain) {
     problems.push('WEB_DOMAIN and API_DOMAIN must be distinct because the staging ingress uses separate virtual hosts');
   }
+  if (webDomain && apiDomain && apiDomain !== `api.${webDomain}`) {
+    problems.push('API_DOMAIN must be api.<WEB_DOMAIN> so SameSite=Strict reviewer cookies stay same-site');
+  }
   if (webDomain && webOrigin && webOrigin !== `https://${webDomain}`) {
     problems.push('WEB_ORIGIN must exactly match https://WEB_DOMAIN');
   }

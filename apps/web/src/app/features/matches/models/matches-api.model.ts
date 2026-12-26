@@ -17,6 +17,8 @@ export interface SyncRecentResult {
 }
 
 export interface SyncStatus {
+  /** False for server-side read-only reviewer sessions. */
+  writeAllowed: boolean;
   running: boolean;
   done: boolean;
   listed: number;

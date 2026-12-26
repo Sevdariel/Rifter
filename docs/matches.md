@@ -14,18 +14,20 @@ match-list facade and API services; the facade joins match, report, and job reco
 The match list shows a sync error even when a background sync stops before it
 can list its first match. A `401` response renders an explicit sign-in-required
 state with a Riot sign-in action instead of the generic reload error, and sync
-controls stay disabled until authentication succeeds.
+controls stay disabled until authentication succeeds. Server-side read-only
+reviewer sessions receive `writeAllowed: false` in sync status and the product
+view hides sync/analysis mutation controls for them.
 
 ## Endpoints
 
-All routes require the `X-Rifter-Token` header and resolve to `DEV_PUUID`.
+All routes require either the machine `X-Rifter-Token` header or a valid browser session cookie.
 
 | Route                                                | Behavior                                                                                                                                                                                                                   |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /matches/sync/one` `{matchId}`                 | Fetches one match + timeline. Stores it only if the player participated and the queue is a Summoner's Rift queue.                                                                                                          |
 | `POST /matches/sync/recent` `{count}`                | Syncs up to `count` (≤20) most recent games synchronously and returns per-outcome counters.                                                                                                                                |
 | `POST /matches/sync/all` `{from?: {date \| season}}` | Returns `202` + the initial `SyncStatus` and pages the full match history in a background loop; resumable because cached rows are skipped. `from` accepts an ISO `date` or a `season` year key mapped via `SEASON_STARTS`. |
-| `GET /matches/sync/status`                           | In-memory progress of the background sync (`running`, `listed`, `fetched`, `stored`, `skippedCached`, `skippedNonSr`, `failed`, `lastError`).                                                                              |
+| `GET /matches/sync/status`                           | In-memory progress of the background sync plus caller capability (`writeAllowed`, `running`, `listed`, `fetched`, `stored`, `skippedCached`, `skippedNonSr`, `failed`, `lastError`).                                       |
 | `GET /matches`                                       | Cached match summaries for the player, newest first.                                                                                                                                                                       |
 | `GET /matches/:matchId`                              | The cached game normalized on read via `packages/analysis` (`dataTier: basic`).                                                                                                                                            |
 

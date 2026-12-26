@@ -63,7 +63,9 @@ after review. Rotation prevents new sign-ins; revoke already minted reviewer
 sessions as documented in `docs/staging.md`. Successful sign-in creates an opaque
 read-only server-side session bound to the sanitized fixture owner used by the
 staging seed. The endpoint is throttled. When either configuration value is
-missing, GET returns 404 and POST fails generically with 401.
+missing, GET returns 404 and POST fails generically with 401. When RSO is not
+configured but reviewer access is, `/auth/rso/login` redirects to the reviewer
+form so the existing sign-in link remains usable in the private demo.
 See `docs/staging.md` before using it.
 
 ## Configuration

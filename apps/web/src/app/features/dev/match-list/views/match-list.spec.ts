@@ -35,6 +35,7 @@ function fakeFacade(overrides: Record<string, unknown> = {}) {
     rows: signal<MatchRow[]>([ROW]),
     matches: signal([]),
     syncStatus: signal({
+      writeAllowed: true,
       running: false,
       done: true,
       listed: 1,

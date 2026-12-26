@@ -18,8 +18,10 @@ production secrets, and the explicit deployment approval process.
   once for an opaque server-side session cookie.
 - The reviewer session is bound to the sanitized fixture owner `puuid-target`
   and is server-side read-only: it can use GET/HEAD/OPTIONS plus logout, but
-  cannot trigger sync, analysis, or replay upload. It does not create a real
-  Riot account and does not bypass production RSO.
+  cannot trigger sync, analysis, or replay upload. The web match history reads
+  the API-provided write capability and hides mutation controls for that
+  session. It does not create a real Riot account and does not bypass
+  production RSO.
 - The reviewer endpoint is throttled to 5 attempts/minute/IP, compares codes
   constant-time after hashing, stores only session hashes, and uses `HttpOnly`,
   `SameSite=Strict`, and `Secure` cookies in production mode. The sign-in page
@@ -43,7 +45,9 @@ committed to git.
 - `https://staging.example.com` — Angular SPA plus operator-completed legal
   pages under `/legal/`.
 - `https://api.staging.example.com` — NestJS API. The reviewer entry point is
-  `https://api.staging.example.com/auth/staging/reviewer`.
+  `https://api.staging.example.com/auth/staging/reviewer`. When RSO is not yet
+  configured, the existing generic `/auth/rso/login` link redirects there
+  instead of failing with `RSO_NOT_CONFIGURED`.
 - Postgres and MinIO — private staging persistence/object storage.
 - `seed` — one-shot job that inserts three sanitized fixture matches and valid
   deterministic reports before the API starts.
@@ -53,7 +57,10 @@ Replace `staging.example.com` with the operator's real subdomain everywhere.
 ## Operator setup
 
 1. Create DNS `A`/`AAAA` records for both `WEB_DOMAIN` and `API_DOMAIN` pointing
-   at the VPS. Caddy needs public DNS for automatic HTTPS.
+   at the VPS. Use the canonical pair `staging.example.com` plus
+   `api.staging.example.com` (equivalently, `API_DOMAIN=api.<WEB_DOMAIN>`);
+   this keeps the reviewer cookie same-site and lets Caddy terminate separate
+   virtual hosts. Caddy needs public DNS for automatic HTTPS.
 2. Copy the environment template:
 
    ```bash
@@ -85,8 +92,8 @@ Replace `staging.example.com` with the operator's real subdomain everywhere.
    them reviewed as appropriate before relying on them.
 
 5. Run the local preflight. It prints only variable names and paths, never
-   secret values; it rejects reused/placeholder secrets, identical web/API
-   domains, and a group- or world-readable `.env`:
+   secret values; it rejects reused/placeholder secrets, identical or cross-site
+   web/API domains, and a group- or world-readable `.env`:
 
    ```bash
    node scripts/check-staging-package.mjs

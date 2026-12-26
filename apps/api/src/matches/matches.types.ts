@@ -68,6 +68,11 @@ export interface SyncStatus {
   lastError?: string;
 }
 
+/** Sync progress plus the caller's write capability, so read-only demos can hide mutation controls. */
+export interface SyncStatusResponse extends SyncStatus {
+  writeAllowed: boolean;
+}
+
 export interface MatchSummary {
   matchId: string;
   queueId: number;

@@ -3,6 +3,8 @@ import type { Request } from "express";
 /** The authenticated player. Everything user-owned is scoped to this puuid. */
 export interface PlayerIdentity {
   puuid: string;
+  /** True only for server-side read-only demo sessions. */
+  readOnly?: boolean;
 }
 
 export interface AuthenticatedRequest extends Request {

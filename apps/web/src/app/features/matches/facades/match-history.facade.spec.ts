@@ -32,6 +32,7 @@ const REPORT: ReportSummary = {
 };
 
 const SYNC_IDLE: SyncStatus = {
+  writeAllowed: true,
   running: false,
   done: true,
   listed: 1,

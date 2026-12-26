@@ -46,7 +46,10 @@ export class TokenAuthGuard implements CanActivate {
     if (session.sessionKind === STAGING_REVIEWER_SESSION_KIND && !stagingReviewerRequestAllowed(request)) {
       throw new ForbiddenException("Staging reviewer sessions are read-only");
     }
-    request.identity = { puuid: session.puuid };
+    request.identity = {
+      puuid: session.puuid,
+      ...(session.sessionKind === STAGING_REVIEWER_SESSION_KIND ? { readOnly: true } : {}),
+    };
     return true;
   }
 }

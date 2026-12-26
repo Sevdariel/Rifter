@@ -34,6 +34,10 @@ export class AuthController {
   @Public()
   @Get("rso/login")
   public async login(@Res() response: Response): Promise<void> {
+    if (!this.rsoService.configured() && this.stagingReviewerService.configured()) {
+      response.redirect(HttpStatus.SEE_OTHER, "/auth/staging/reviewer");
+      return;
+    }
     response.redirect(HttpStatus.SEE_OTHER, await this.rsoService.begin());
   }
 

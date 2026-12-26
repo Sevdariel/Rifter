@@ -113,14 +113,14 @@ test('operator preflight checks secrets only by variable name and local legal co
   assert.doesNotMatch(script, /console\.error\(.*value/);
 });
 
-function writePreflightFixture(t, secrets, mode = 0o600, sameDomains = false) {
+function writePreflightFixture(t, secrets, mode = 0o600, apiDomain = 'api.staging.test') {
   const root = mkdtempSync(join(tmpdir(), 'rifter-staging-preflight-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const stagingDir = join(root, 'deploy', 'staging');
   mkdirSync(join(stagingDir, 'legal'), { recursive: true });
   const env = [
     'WEB_DOMAIN=staging.test',
-    `API_DOMAIN=${sameDomains ? 'staging.test' : 'api.staging.test'}`,
+    `API_DOMAIN=${apiDomain}`,
     'WEB_ORIGIN=https://staging.test',
     'POSTGRES_USER=rifter_staging',
     'POSTGRES_DB=rifter_staging',
@@ -172,8 +172,16 @@ test('operator preflight rejects reused secrets and group-readable env without p
 
 test('operator preflight rejects identical web and api domains', (t) => {
   const secrets = Array.from({ length: 4 }, () => randomBytes(24).toString('base64url'));
-  const root = writePreflightFixture(t, secrets, 0o600, true);
+  const root = writePreflightFixture(t, secrets, 0o600, 'staging.test');
   const result = runPreflight(root);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /WEB_DOMAIN and API_DOMAIN must be distinct/);
+});
+
+test('operator preflight rejects cross-site web and api domains', (t) => {
+  const secrets = Array.from({ length: 4 }, () => randomBytes(24).toString('base64url'));
+  const root = writePreflightFixture(t, secrets, 0o600, 'api.other-test.example');
+  const result = runPreflight(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /API_DOMAIN must be api\.<WEB_DOMAIN>/);
 });

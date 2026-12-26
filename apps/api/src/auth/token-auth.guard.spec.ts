@@ -76,7 +76,9 @@ describe("TokenAuthGuard", () => {
       resolveSession: async () => ({ puuid: "puuid-target", sessionKind: "staging-reviewer" }),
     } as never;
     const ctx = contextWith({ cookie: "rifter_session=abcDEF123_-abcDEF123_-abcDEF123_-abcDEF123_-" });
+    const request = ctx.switchToHttp().getRequest<{ identity?: { puuid: string; readOnly?: boolean } }>();
     await expect(new TokenAuthGuard(reflector, config, resolver, sessions).canActivate(ctx)).resolves.toBe(true);
+    expect(request.identity).toEqual({ puuid: "puuid-target", readOnly: true });
   });
 
   it("rejects mutations from staging reviewer sessions", async () => {
