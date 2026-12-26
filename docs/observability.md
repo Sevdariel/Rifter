@@ -10,12 +10,16 @@ set.
 - **pino** (`nestjs-pino`) — one JSON line per request plus app logs, each
   stamped with `reqId`. An inbound `x-request-id` header is honored (≤64
   chars) so desktop/web calls correlate with API logs; otherwise a uuid is
-  generated. `/health` and `/metrics` are excluded from access logs.
+  generated. `/health` and `/metrics` are excluded from access logs. Access
+  logs redact inbound credential headers and outbound `set-cookie`; query
+  strings and parsed query objects are omitted so OAuth `code`/`state` never
+  reach Loki.
 - **Sentry** (`@sentry/nestjs`) — initialized in `src/instrument.ts` before
   Nest exists; without `SENTRY_DSN` it is a no-op. `ApiExceptionFilter`
   reports errors ≥500 (client 4xx and `ApiException`s <500 are expected, not
-  reported). `beforeSend` scrubs `authorization`, `cookie`, `x-rifter-token`,
-  and `x-riot-token` headers + cookies; puuid/matchId stay — they are the
+  reported). `beforeSend` removes request bodies/query strings and scrubs
+  `authorization`, `cookie`, `set-cookie`, `x-rifter-token`, and
+  `x-riot-token` headers + cookies; puuid/matchId stay — they are the
   debugging identifiers.
 - **prom-client** — `GET /metrics` (public, loopback + compose-internal by
   design) in Prometheus exposition format. Labels are closed vocabularies

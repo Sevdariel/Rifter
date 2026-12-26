@@ -59,9 +59,11 @@ staging-only sign-in form at `/auth/staging/reviewer`. It exists so a Riot
 reviewer can inspect a private deterministic demo before RSO approval; it is
 not account registration, not e-mail/password auth, and not a production
 substitute for RSO. The code must be independent, high-entropy, and rotated
-after review. Successful sign-in creates an opaque read-only server-side session bound to
-the sanitized fixture owner used by the staging seed.
-The endpoint is throttled and disabled with a 404 unless both values are set.
+after review. Rotation prevents new sign-ins; revoke already minted reviewer
+sessions as documented in `docs/staging.md`. Successful sign-in creates an opaque
+read-only server-side session bound to the sanitized fixture owner used by the
+staging seed. The endpoint is throttled. When either configuration value is
+missing, GET returns 404 and POST fails generically with 401.
 See `docs/staging.md` before using it.
 
 ## Configuration

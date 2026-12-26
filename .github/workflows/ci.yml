@@ -52,14 +52,18 @@ jobs:
       - name: Test workspace
         run: pnpm -r test
 
-      - name: Agent configuration and release script tests
-        run: node --test .devin/tests/config.test.mjs scripts/desktop-release.test.mjs
+      - name: API integration tests
+        run: pnpm -C apps/api test:int
+
+      - name: Agent configuration, release, and staging package tests
+        run: node --test .devin/tests/config.test.mjs scripts/desktop-release.test.mjs scripts/staging-package.test.mjs
 
       - name: Validate compose files
         run: |
           docker compose config --quiet
           docker compose -f docker-compose.backend.yml config --quiet
           docker compose --env-file deploy/production/.env.example -f deploy/production/docker-compose.yml config --quiet
+          docker compose --env-file deploy/staging/.env.example -f deploy/staging/docker-compose.yml config --quiet
 
   rust:
     strategy:

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   anonymizeFixtureForDemo,
@@ -47,7 +52,7 @@ test('staging ingress hides metrics and serves both web and api domains', () => 
   assert.match(caddy, /\{\$API_DOMAIN\}/);
   assert.match(caddy, /route \/metrics\* \{\s+respond 404/);
   assert.match(caddy, /Strict-Transport-Security/);
-  assert.match(caddy, /X-Frame-Options "DENY"/);
+  assert.match(caddy, />X-Frame-Options "DENY"/);
   assert.match(caddy, /X-Robots-Tag "noindex, nofollow"/);
 });
 
@@ -101,6 +106,74 @@ test('operator preflight checks secrets only by variable name and local legal co
   assert.match(script, /STAGING_REVIEWER_CODE must be 32-128 base64url characters/);
   assert.match(script, /still contains the example placeholder/);
   assert.match(script, /must be at least 32 characters/);
+  assert.match(script, /independently generated and distinct/);
+  assert.match(script, /must not be readable by group or others/);
+  assert.match(script, /WEB_DOMAIN and API_DOMAIN must be distinct/);
   assert.match(script, /never configured secret values/);
   assert.doesNotMatch(script, /console\.error\(.*value/);
+});
+
+function writePreflightFixture(t, secrets, mode = 0o600, sameDomains = false) {
+  const root = mkdtempSync(join(tmpdir(), 'rifter-staging-preflight-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const stagingDir = join(root, 'deploy', 'staging');
+  mkdirSync(join(stagingDir, 'legal'), { recursive: true });
+  const env = [
+    'WEB_DOMAIN=staging.test',
+    `API_DOMAIN=${sameDomains ? 'staging.test' : 'api.staging.test'}`,
+    'WEB_ORIGIN=https://staging.test',
+    'POSTGRES_USER=rifter_staging',
+    'POSTGRES_DB=rifter_staging',
+    'MINIO_ROOT_USER=rifter-staging-object-store',
+    `POSTGRES_PASSWORD=${secrets[0]}`,
+    `MINIO_ROOT_PASSWORD=${secrets[1]}`,
+    `API_AUTH_TOKEN=${secrets[2]}`,
+    `STAGING_REVIEWER_CODE=${secrets[3]}`,
+    '',
+  ].join('\n');
+  writeFileSync(join(stagingDir, '.env'), env, { mode });
+  chmodSync(join(stagingDir, '.env'), mode);
+  for (const file of ['terms.html', 'privacy.html']) {
+    writeFileSync(join(stagingDir, 'legal', file), `completed legal text ${'x'.repeat(600)}`);
+  }
+  return root;
+}
+
+function runPreflight(root) {
+  const scriptPath = fileURLToPath(new URL('./check-staging-package.mjs', import.meta.url));
+  return spawnSync(process.execPath, [scriptPath], { cwd: root, encoding: 'utf8' });
+}
+
+test('operator preflight passes a complete fixture without printing secrets', (t) => {
+  const secrets = Array.from({ length: 4 }, () => randomBytes(24).toString('base64url'));
+  const root = writePreflightFixture(t, secrets);
+  const result = runPreflight(root);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /preflight passed/);
+  for (const secret of secrets) {
+    assert.equal(result.stdout.includes(secret), false);
+    assert.equal(result.stderr.includes(secret), false);
+  }
+});
+
+test('operator preflight rejects reused secrets and group-readable env without printing them', (t) => {
+  const reused = randomBytes(24).toString('base64url');
+  const secrets = [reused, reused, randomBytes(24).toString('base64url'), randomBytes(24).toString('base64url')];
+  const root = writePreflightFixture(t, secrets, 0o640);
+  const result = runPreflight(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /independently generated and distinct/);
+  assert.match(result.stderr, /must not be readable by group or others/);
+  for (const secret of secrets) {
+    assert.equal(result.stdout.includes(secret), false);
+    assert.equal(result.stderr.includes(secret), false);
+  }
+});
+
+test('operator preflight rejects identical web and api domains', (t) => {
+  const secrets = Array.from({ length: 4 }, () => randomBytes(24).toString('base64url'));
+  const root = writePreflightFixture(t, secrets, 0o600, true);
+  const result = runPreflight(root);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /WEB_DOMAIN and API_DOMAIN must be distinct/);
 });

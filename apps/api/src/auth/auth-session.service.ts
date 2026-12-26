@@ -1,17 +1,46 @@
 import type { Request } from "express";
 
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 
+import type { Env } from "../config/env.validation";
 import { AuthRepository } from "./auth.repository";
 import { sessionTokenHash } from "./rso.service";
 import type { AuthSessionRecord } from "./auth-session.types";
 
 export const SESSION_COOKIE = "rifter_session";
+export const SESSION_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 
 /** Validates browser session cookies without exposing token material to the application surface. */
 @Injectable()
-export class AuthSessionService {
-  public constructor(private readonly authRepository: AuthRepository) {}
+export class AuthSessionService implements OnModuleInit, OnApplicationShutdown {
+  private readonly logger = new Logger(AuthSessionService.name);
+  private pruneTimer?: NodeJS.Timeout;
+
+  public constructor(
+    private readonly authRepository: AuthRepository,
+    private readonly configService: ConfigService<Env, true>,
+  ) {}
+
+  public onModuleInit(): void {
+    if (!this.configService.get("DATABASE_URL", { infer: true })) return;
+    this.pruneTimer = setInterval(() => void this.pruneExpiredSessions(), SESSION_PRUNE_INTERVAL_MS);
+    this.pruneTimer.unref();
+  }
+
+  public onApplicationShutdown(): void {
+    if (this.pruneTimer) clearInterval(this.pruneTimer);
+  }
+
+  /** Exposed for tests; the interval calls the same path. */
+  public async pruneExpiredSessions(): Promise<void> {
+    try {
+      await this.authRepository.pruneExpired(new Date());
+    } catch (error: unknown) {
+      const label = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`expired auth session pruning failed: ${label}`);
+    }
+  }
 
   public async resolveSession(request: Request): Promise<AuthSessionRecord | undefined> {
     const token = sessionTokenFromRequest(request);

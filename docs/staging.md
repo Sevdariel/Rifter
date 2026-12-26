@@ -23,7 +23,8 @@ production secrets, and the explicit deployment approval process.
 - The reviewer endpoint is throttled to 5 attempts/minute/IP, compares codes
   constant-time after hashing, stores only session hashes, and uses `HttpOnly`,
   `SameSite=Strict`, and `Secure` cookies in production mode. The sign-in page
-  is `no-store`; the page and staging ingress are `noindex,nofollow`.
+  is `no-store`; the page and staging ingress are `noindex,nofollow`. Access
+  logs redact outbound `set-cookie` and omit query material.
 - Demo matches are the repository's already player-sanitized Match-V5 fixtures
   with match identifiers additionally anonymized. The seed job does not contact
   Riot or an LLM.
@@ -33,8 +34,9 @@ production secrets, and the explicit deployment approval process.
   after the review or immediately if it may have leaked.
 
 Residual risk: the reviewer code is a shared secret. Anyone who obtains it can
-view the isolated demo workspace until it is rotated. It must never be reused
-as any other password or committed to git.
+view the isolated demo workspace until the code is rotated and existing reviewer
+sessions are revoked or expire. It must never be reused as any other password or
+committed to git.
 
 ## Topology
 
@@ -56,6 +58,7 @@ Replace `staging.example.com` with the operator's real subdomain everywhere.
 
    ```bash
    cp deploy/staging/.env.example deploy/staging/.env
+   chmod 600 deploy/staging/.env
    ```
 
 3. Replace domains and generate independent secrets. `WEB_ORIGIN` must be the
@@ -82,7 +85,8 @@ Replace `staging.example.com` with the operator's real subdomain everywhere.
    them reviewed as appropriate before relying on them.
 
 5. Run the local preflight. It prints only variable names and paths, never
-   secret values:
+   secret values; it rejects reused/placeholder secrets, identical web/API
+   domains, and a group- or world-readable `.env`:
 
    ```bash
    node scripts/check-staging-package.mjs
@@ -126,5 +130,18 @@ After the review, rotate the reviewer code and redeploy, or stop the stack:
 docker compose --env-file deploy/staging/.env -f deploy/staging/docker-compose.yml down
 ```
 
-Use `down -v` only when intentionally deleting all staging database and object
-storage data.
+Rotating `STAGING_REVIEWER_CODE` prevents new sign-ins but does not revoke
+sessions that were already minted. To revoke every reviewer session before or
+after rotation, delete that session kind from the staging database (adjust the
+database/user names if the operator changed the `.env` defaults):
+
+```bash
+docker compose --env-file deploy/staging/.env -f deploy/staging/docker-compose.yml \
+  exec db psql -U rifter_staging -d rifter_staging \
+  -c "DELETE FROM auth_sessions WHERE session_kind = 'staging-reviewer';"
+```
+
+Expired sessions are not accepted even before cleanup because session lookup
+checks `expires_at` on every request; the API also prunes expired session rows
+hourly when a database is configured. Use `down -v` only when intentionally
+deleting all staging database and object storage data.

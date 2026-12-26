@@ -3,7 +3,7 @@
  * Operator preflight for the private staging package. Prints only variable
  * names and file paths — never configured secret values.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.cwd();
@@ -49,6 +49,14 @@ if (!existsSync(envPath)) {
     const value = env.get(name) ?? '';
     if (value.includes('example-only')) problems.push(`${name} still contains the example placeholder`);
     if (value.length < 32) problems.push(`${name} must be at least 32 characters`);
+    if (/^(.)\1{31,}$/.test(value)) problems.push(`${name} must not be a repeated character`);
+  }
+  const secretValues = secretNames.map((name) => env.get(name) ?? '');
+  if (secretValues.every(Boolean) && new Set(secretValues).size !== secretValues.length) {
+    problems.push('staging secret values must be independently generated and distinct');
+  }
+  if (process.platform !== 'win32' && (statSync(envPath).mode & 0o077) !== 0) {
+    problems.push('deploy/staging/.env must not be readable by group or others; use chmod 600 or chmod 400');
   }
   const reviewerCode = env.get('STAGING_REVIEWER_CODE') ?? '';
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(reviewerCode)) {
@@ -62,6 +70,10 @@ if (!existsSync(envPath)) {
   if (webOrigin.endsWith('/')) problems.push('WEB_ORIGIN must not end with a slash');
   if (webOrigin.includes('example.com')) problems.push('WEB_ORIGIN still uses example.com');
   const webDomain = env.get('WEB_DOMAIN') ?? '';
+  const apiDomain = env.get('API_DOMAIN') ?? '';
+  if (webDomain && apiDomain && webDomain === apiDomain) {
+    problems.push('WEB_DOMAIN and API_DOMAIN must be distinct because the staging ingress uses separate virtual hosts');
+  }
   if (webDomain && webOrigin && webOrigin !== `https://${webDomain}`) {
     problems.push('WEB_ORIGIN must exactly match https://WEB_DOMAIN');
   }

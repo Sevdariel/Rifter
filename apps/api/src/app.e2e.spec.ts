@@ -36,6 +36,7 @@ class ProbeController {
 describe("api e2e (security pipeline)", () => {
   let app: NestExpressApplication;
   let base: string;
+  let priorNodeEnv: string | undefined;
   let priorToken: string | undefined;
   let priorPuuid: string | undefined;
   let priorDatabaseUrl: string | undefined;
@@ -47,11 +48,13 @@ describe("api e2e (security pipeline)", () => {
     // validates at module-evaluation time, not at boot. DATABASE_URL is
     // pinned to a refused port so /health reports a deterministic "down"
     // regardless of the developer's local .env.
+    priorNodeEnv = process.env.NODE_ENV;
     priorToken = process.env.API_AUTH_TOKEN;
     priorPuuid = process.env.DEV_PUUID;
     priorDatabaseUrl = process.env.DATABASE_URL;
     priorReviewerCode = process.env.STAGING_REVIEWER_CODE;
     priorReviewerRedirect = process.env.STAGING_REVIEWER_REDIRECT_URL;
+    process.env.NODE_ENV = "production";
     process.env.API_AUTH_TOKEN = TOKEN;
     process.env.DEV_PUUID = "e2e-puuid";
     process.env.DATABASE_URL = "postgres://127.0.0.1:1/rifter";
@@ -71,6 +74,7 @@ describe("api e2e (security pipeline)", () => {
   afterAll(async () => {
     await app?.close();
     for (const [key, value] of [
+      ["NODE_ENV", priorNodeEnv],
       ["API_AUTH_TOKEN", priorToken],
       ["DEV_PUUID", priorPuuid],
       ["DATABASE_URL", priorDatabaseUrl],
@@ -177,6 +181,39 @@ describe("api e2e (security pipeline)", () => {
     const html = await res.text();
     expect(html).toContain("reviewer code is invalid");
     expect(html).not.toContain("bad-code");
+  });
+
+  it("throttles reviewer sign-in attempts per forwarded client IP", async () => {
+    const throttledIp = "192.0.2.80";
+    const statuses: number[] = [];
+    let limited: Response | undefined;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const res = await fetch(`${base}/auth/staging/reviewer`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "x-forwarded-for": throttledIp,
+        },
+        body: `code=bad-code-${attempt}`,
+        redirect: "manual",
+      });
+      statuses.push(res.status);
+      if (attempt === 5) limited = res;
+      await res.arrayBuffer();
+    }
+    expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+    expect(Number(limited?.headers.get("retry-after"))).toBeGreaterThan(0);
+
+    const distinctIp = await fetch(`${base}/auth/staging/reviewer`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-forwarded-for": "192.0.2.81",
+      },
+      body: "code=bad-code-distinct",
+      redirect: "manual",
+    });
+    expect(distinctIp.status).toBe(401);
   });
 
   it("sets helmet headers and hides x-powered-by", async () => {

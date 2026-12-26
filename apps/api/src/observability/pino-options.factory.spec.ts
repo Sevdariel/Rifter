@@ -1,5 +1,8 @@
 import type { ConfigService } from "@nestjs/config";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Writable } from "node:stream";
+import { pinoHttp, type Options as PinoHttpOptions } from "pino-http";
 import { describe, expect, it } from "vitest";
 
 import type { Env } from "../config/env.validation";
@@ -49,5 +52,44 @@ describe("pinoOptions", () => {
     expect(paths).toContain("authorization");
     expect(paths).toContain("cookie");
     expect(paths).toContain("x-riot-token");
+    expect(paths).toContain("set-cookie");
+  });
+
+  it("never writes a live session cookie or OAuth query material to access logs", async () => {
+    const chunks: string[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, callback) {
+        chunks.push(String(chunk));
+        callback();
+      },
+    });
+    const options = pinoOptions(config("info")).pinoHttp as PinoHttpOptions;
+    const middleware = pinoHttp(options, stream);
+    const server = createServer((request, response) => {
+      middleware(request, response, () => {
+        response.setHeader("set-cookie", "rifter_session=live-session-token; Path=/; HttpOnly");
+        response.end("ok");
+      });
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const port = (server.address() as AddressInfo).port;
+      const response = await fetch(`http://127.0.0.1:${port}/auth/rso/callback?code=oauth-secret&state=state-secret`);
+      expect(response.status).toBe(200);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    const logs = chunks.join("");
+    expect(logs).toContain('"url":"/auth/rso/callback"');
+    expect(logs).toContain('"set-cookie":"[Redacted]"');
+    expect(logs).not.toContain("live-session-token");
+    expect(logs).not.toContain("oauth-secret");
+    expect(logs).not.toContain("state-secret");
+    expect(logs).not.toContain('"query"');
   });
 });
